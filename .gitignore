@@ -1,0 +1,15 @@
+.gradle/
+.idea/
+.kotlin/
+**/build/
+local.properties
+*.iml
+*.jks
+*.log
+checks/
+*.sqlite
+*.sqlite-*
+*.spark
+dist/*.apk
+dist/logos/*.png
+vector/

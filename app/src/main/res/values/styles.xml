@@ -1,0 +1,10 @@
+<resources>
+<style name="App" parent="android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">#0D0D0F</item>
+    <item name="android:colorAccent">#FFDD00</item>
+</style>
+<style name="Capture" parent="App">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+</style>
+</resources>
