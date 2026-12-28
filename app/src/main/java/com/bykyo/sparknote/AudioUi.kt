@@ -103,7 +103,7 @@ private val PLAYBACK_SPEEDS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
+fun Library.AudioControls(note: Note, change: (Note) -> Unit, autoDictate: Boolean = false) {
     val ctx = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -112,6 +112,9 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
 
     var studioOpen by remember { mutableStateOf(false) }
     var dictationOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(autoDictate) {
+        if (autoDictate) dictationOpen = true
+    }
     var studioFocusClips by remember { mutableStateOf(false) }
     var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var pendingExportSingle by remember { mutableStateOf<String?>(null) }
@@ -137,17 +140,11 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
         latestChange(current.copy(audio = current.audio + result.fileName))
         if (result.fellBackFrom != null) {
             toast(
-                t(
-                    "${result.fellBackFrom.label} kodlayıcı yok; ${result.format.label} kaydedildi",
-                    "${result.fellBackFrom.label} encoder unavailable; saved as ${result.format.label}"
-                )
+                t("{0} kodlayıcı yok; {1} kaydedildi","{0} encoder unavailable; saved as {1}", result.fellBackFrom.label, result.format.label)
             )
         } else {
             toast(
-                t(
-                    "${result.format.label} kaydı eklendi (${formatAudioTime(result.durationMs)})",
-                    "${result.format.label} recording saved (${formatAudioTime(result.durationMs)})"
-                )
+                t("{0} kaydı eklendi ({1})","{0} recording saved ({1})", result.format.label, formatAudioTime(result.durationMs))
             )
         }
     }
@@ -186,8 +183,8 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
             scope.launch {
                 val ok = exportSingleAudioToUri(context, targetFile, uri)
                 toast(
-                    if (ok) t("Ses dosyası dışa aktarıldı", "Audio file exported")
-                    else t("Dışa aktarma başarısız", "Export failed")
+                    if (ok) t("Ses dosyası dışa aktarıldı","Audio file exported")
+                    else t("Dışa aktarma başarısız","Export failed")
                 )
             }
         }
@@ -202,8 +199,8 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
             scope.launch {
                 val count = exportMediaToFolder(context, files, treeUri)
                 toast(
-                    if (count > 0) t("$count medya dosyası dışa aktarıldı", "Exported $count media files")
-                    else t("Dosyalar dışa aktarılamadı", "Could not export files")
+                    if (count > 0) t("{0} medya dosyası dışa aktarıldı","Exported {0} media files", count)
+                    else t("Dosyalar dışa aktarılamadı","Could not export files")
                 )
             }
         }
@@ -235,7 +232,7 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
     // Toolbar icons rendered directly inside the horizontal editor toolbar Row
     Action(
         icon = Icons.Rounded.Mic,
-        hint = t("Ses stüdyosu", "Audio studio"),
+        hint = t("Ses stüdyosu","Audio studio"),
         tint = when {
             recorder.recording -> Danger
             note.audio.isNotEmpty() -> Gold
@@ -248,7 +245,7 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
 
     Action(
         icon = Icons.Rounded.RecordVoiceOver,
-        hint = t("Ücretsiz dikte", "Free dictation"),
+        hint = t("Ücretsiz dikte","Free dictation"),
         tint = if (dictator.listening) Gold else Paper
     ) {
         dictationOpen = true
@@ -257,14 +254,14 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
     if (note.audio.isNotEmpty()) {
         BadgedBox(
             badge = {
-                Badge(containerColor = Gold, contentColor = Ink) {
-                    Text(note.audio.size.toString())
+                Badge(containerColor = Gold, contentColor = OnGold) {
+                    Text(note.audio.size.toString(), style = Small.copy(fontSize = 11.sp, lineHeight = 14.sp))
                 }
             }
         ) {
             Action(
                 icon = Icons.Rounded.GraphicEq,
-                hint = t("Ses kayıtları ve zaman damgaları", "Audio clips & timestamps"),
+                hint = t("Ses kayıtları ve zaman damgaları","Audio clips & timestamps"),
                 tint = if (player.playing) Gold else Paper
             ) {
                 studioFocusClips = true
@@ -312,7 +309,7 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
             onCancelRecording = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 recorder.cancelAndRelease()
-                toast(t("Kayıt iptal edildi", "Recording discarded"))
+                toast(t("Kayıt iptal edildi","Recording discarded"))
             },
             onAppendTimestampLine = { positionMs, text, audioIndex, totalTracks ->
                 val current = latestNote
@@ -326,10 +323,7 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
                 latestChange(current.copy(body = updatedBody))
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 toast(
-                    t(
-                        "Zaman damgası eklendi (${formatAudioTime(positionMs)})",
-                        "Timestamp added (${formatAudioTime(positionMs)})"
-                    )
+                    t("Zaman damgası eklendi ({0})","Timestamp added ({0})", formatAudioTime(positionMs))
                 )
             },
             onExportSingle = { fileName ->
@@ -337,7 +331,7 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
                 runCatching { createDocumentLauncher.launch(fileName) }
                     .onFailure {
                         pendingExportSingle = null
-                        toast(t("Dosya seçici açılamadı", "Could not open file picker"))
+                        toast(t("Dosya seçici açılamadı","Could not open file picker"))
                     }
             },
             onExportAll = { files ->
@@ -345,7 +339,7 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
                 runCatching { openTreeLauncher.launch(null) }
                     .onFailure {
                         pendingExportBatch = emptyList()
-                        toast(t("Klasör seçici açılamadı", "Could not open folder picker"))
+                        toast(t("Klasör seçici açılamadı","Could not open folder picker"))
                     }
             },
             onShareSingle = { fileName ->
@@ -353,14 +347,14 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
                 val shared = shareAudioFile(
                     context = ctx,
                     fileName = fileName,
-                    chooserTitle = t("Ses kaydını paylaş", "Share audio recording")
+                    chooserTitle = t("Ses kaydını paylaş","Share audio recording")
                 )
                 if (!shared) {
                     pendingExportSingle = fileName
                     runCatching { createDocumentLauncher.launch(fileName) }
                         .onFailure {
                             pendingExportSingle = null
-                            toast(t("Paylaşılamadı", "Could not share"))
+                            toast(t("Paylaşılamadı","Could not share"))
                         }
                 }
                 }
@@ -390,7 +384,7 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
                     val current = latestNote
                     latestChange(current.copy(body = appendDictatedText(current.body, text)))
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    toast(t("Dikte metni nota eklendi", "Dictated text inserted"))
+                    toast(t("Dikte metni nota eklendi","Dictated text inserted"))
                 }
                 dictator.stop()
                 dictator.clear()
@@ -405,13 +399,10 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
             containerColor = CardBg,
             titleContentColor = Paper,
             textContentColor = Meta,
-            title = { Text(t("Ses kaydı kaldırılsın mı?", "Remove audio recording?")) },
+            title = { Text(t("Ses kaydı kaldırılsın mı?","Remove audio recording?")) },
             text = {
                 Text(
-                    t(
-                        "Bu ses dosyası nottan kaldırılacak ve yerel depolamadan silinecek.",
-                        "This audio file will be removed from the note and deleted from local storage."
-                    )
+                    t("Bu ses dosyası nottan kaldırılacak ve yerel depolamadan silinecek.","This audio file will be removed from the note and deleted from local storage.")
                 )
             },
             confirmButton = {
@@ -424,15 +415,15 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
                         scope.launch(Dispatchers.IO) {
                             runCatching { File(context.filesDir, fileName).delete() }
                         }
-                        toast(t("Ses kaydı kaldırıldı", "Audio recording removed"))
+                        toast(t("Ses kaydı kaldırıldı","Audio recording removed"))
                     }
                 ) {
-                    Text(t("Kaldır", "Remove"), color = Danger)
+                    Text(t("Kaldır","Remove"), color = Danger)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmRemoveFile = null }) {
-                    Text(t("İptal", "Cancel"), color = Paper)
+                    Text(t("İptal","Cancel"), color = Paper)
                 }
             }
         )
@@ -444,13 +435,10 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
             containerColor = CardBg,
             titleContentColor = Paper,
             textContentColor = Meta,
-            title = { Text(t("Mikrofon izni gerekli", "Microphone permission required")) },
+            title = { Text(t("Mikrofon izni gerekli","Microphone permission required")) },
             text = {
                 Text(
-                    t(
-                        "Ses kaydı ve ücretsiz dikte için SparkNote'a mikrofon izni vermelisin.",
-                        "Allow microphone access for SparkNote to record audio and use free dictation."
-                    )
+                    t("Ses kaydı ve ücretsiz dikte için SparkNote'a mikrofon izni vermelisin.","Allow microphone access for SparkNote to record audio and use free dictation.")
                 )
             },
             confirmButton = {
@@ -462,15 +450,15 @@ fun Library.AudioControls(note: Note, change: (Note) -> Unit) {
                             Uri.parse("package:${ctx.packageName}")
                         )
                         runCatching { ctx.startActivity(intent) }
-                            .onFailure { toast(t("Ayarlar açılamadı", "Could not open settings")) }
+                            .onFailure { toast(t("Ayarlar açılamadı","Could not open settings")) }
                     }
                 ) {
-                    Text(t("Ayarları aç", "Open settings"), color = Gold)
+                    Text(t("Ayarları aç","Open settings"), color = Gold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showPermissionHelp = false }) {
-                    Text(t("Kapat", "Close"), color = Paper)
+                    Text(t("Kapat","Close"), color = Paper)
                 }
             }
         )
@@ -539,18 +527,18 @@ private fun Library.AudioStudioModal(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        t("Ses Stüdyosu", "Audio Studio"),
+                        t("Ses Stüdyosu","Audio Studio"),
                         style = Heading.copy(fontSize = 22.sp)
                     )
                     Text(
                         "${recorder.activeSampleRate / 1000} kHz · ${
                             if (recorder.recording) recorder.activeFormat.label else selectedFormat.label
-                        }" + if (audioNoiseSuppression()) " · ${t("Gürültü azaltma", "Noise reduction")}" else "",
+                        }" + if (audioNoiseSuppression()) " · ${t("Gürültü azaltma","Noise reduction")}" else "",
                         style = Small,
                         color = Meta
                     )
                 }
-                Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
             }
 
             // Format quick selector (when idle)
@@ -576,10 +564,7 @@ private fun Library.AudioStudioModal(
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     if (!available) {
                                         toast(
-                                            t(
-                                                "Cihazda yerleşik ${fmt.label} kodlayıcı yok; kayıt sırasında güvenli yedek kullanılır",
-                                                "No built-in ${fmt.label} encoder on this device; safe fallback will be used"
-                                            )
+                                            t("Cihazda yerleşik {0} kodlayıcı yok; kayıt sırasında güvenli yedek kullanılır","No built-in {0} encoder on this device; safe fallback will be used", fmt.label)
                                         )
                                     }
                                 }
@@ -588,7 +573,7 @@ private fun Library.AudioStudioModal(
                         ) {
                             Text(
                                 text = if (available) fmt.label else "${fmt.label}*",
-                                color = if (active) Ink else Paper,
+                                color = if (active) OnGold else Paper,
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
@@ -626,9 +611,9 @@ private fun Library.AudioStudioModal(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = when {
-                                recorder.recording && recorder.paused -> t("Duraklatıldı", "Paused")
-                                recorder.recording -> t("Kaydediliyor", "Recording")
-                                else -> t("Kayıt hazır", "Ready to record")
+                                recorder.recording && recorder.paused -> t("Duraklatıldı","Paused")
+                                recorder.recording -> t("Kaydediliyor","Recording")
+                                else -> t("Kayıt hazır","Ready to record")
                             },
                             style = Small,
                             color = if (recorder.recording) Paper else Meta,
@@ -667,11 +652,11 @@ private fun Library.AudioStudioModal(
                             contentAlignment = Alignment.Center
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.FiberManualRecord, null, tint = Ink, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.FiberManualRecord, null, tint = OnGold, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    t("Kaydı Başlat", "Start Recording"),
-                                    color = Ink,
+                                    t("Kaydı Başlat","Start Recording"),
+                                    color = OnGold,
                                     style = MaterialTheme.typography.labelLarge
                                 )
                             }
@@ -690,7 +675,7 @@ private fun Library.AudioStudioModal(
                                     .clickable { onCancelRecording() },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Rounded.DeleteOutline, t("İptal", "Discard"), tint = Danger)
+                                Icon(Icons.Rounded.DeleteOutline, t("İptal","Discard"), tint = Danger)
                             }
                             Box(
                                 modifier = Modifier
@@ -705,7 +690,7 @@ private fun Library.AudioStudioModal(
                             ) {
                                 Icon(
                                     if (recorder.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                                    if (recorder.paused) t("Devam et", "Resume") else t("Duraklat", "Pause"),
+                                    if (recorder.paused) t("Devam et","Resume") else t("Duraklat","Pause"),
                                     tint = Paper
                                 )
                             }
@@ -720,11 +705,11 @@ private fun Library.AudioStudioModal(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.Stop, null, tint = Ink)
+                                    Icon(Icons.Rounded.Stop, null, tint = OnGold)
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        t("Durdur ve Kaydet", "Stop & Save"),
-                                        color = Ink,
+                                        t("Durdur ve Kaydet","Stop & Save"),
+                                        color = OnGold,
                                         style = MaterialTheme.typography.labelLarge
                                     )
                                 }
@@ -734,7 +719,7 @@ private fun Library.AudioStudioModal(
                         // Live Audio Sync line input during recording
                         HorizontalDivider(color = Line)
                         Text(
-                            t("Kayıt anına zaman damgalı satır ekle", "Add timestamped line at current time"),
+                            t("Kayıt anına zaman damgalı satır ekle","Add timestamped line at current time"),
                             style = Small,
                             color = Meta
                         )
@@ -772,7 +757,7 @@ private fun Library.AudioStudioModal(
                                 decorationBox = { inner ->
                                     if (syncDraft.isEmpty()) {
                                         Text(
-                                            t("Not veya işaret yaz…", "Write a note or marker…"),
+                                            t("Not veya işaret yaz…","Write a note or marker…"),
                                             style = Body.copy(fontSize = 14.sp),
                                             color = Meta
                                         )
@@ -782,11 +767,11 @@ private fun Library.AudioStudioModal(
                             )
                             Action(
                                 icon = if (syncDraft.isBlank()) Icons.Rounded.BookmarkAdd else Icons.Rounded.Add,
-                                hint = t("Zaman damgası ekle", "Add timestamp"),
+                                hint = t("Zaman damgası ekle","Add timestamp"),
                                 tint = Gold
                             ) {
                                 val stampMs = syncCapturedMs ?: recorder.elapsedMs
-                                val lineText = syncDraft.trim().ifEmpty { t("★ İşaret", "★ Marker") }
+                                val lineText = syncDraft.trim().ifEmpty { t("★ İşaret","★ Marker") }
                                 onAppendTimestampLine(
                                     stampMs,
                                     lineText,
@@ -808,7 +793,7 @@ private fun Library.AudioStudioModal(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        t("Ses Kayıtları (${note.audio.size})", "Recordings (${note.audio.size})"),
+                        t("Ses Kayıtları ({0})","Recordings ({0})", note.audio.size),
                         style = MaterialTheme.typography.labelLarge,
                         color = Gold,
                         modifier = Modifier.weight(1f)
@@ -822,8 +807,8 @@ private fun Library.AudioStudioModal(
                         Icon(Icons.Rounded.FolderCopy, null, tint = Gold, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            if (note.images.isNotEmpty()) t("Medyayı Dışa Aktar", "Export Media")
-                            else t("Tümünü Dışa Aktar", "Export All"),
+                            if (note.images.isNotEmpty()) t("Medyayı Dışa Aktar","Export Media")
+                            else t("Tümünü Dışa Aktar","Export All"),
                             color = Gold
                         )
                     }
@@ -865,14 +850,14 @@ private fun Library.AudioStudioModal(
                             ) {
                                 Icon(
                                     if (isCurrent && player.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    if (isCurrent && player.playing) t("Duraklat", "Pause") else t("Oynat", "Play"),
-                                    tint = if (isCurrent && player.playing) Ink else Gold
+                                    if (isCurrent && player.playing) t("Duraklat","Pause") else t("Oynat","Play"),
+                                    tint = if (isCurrent && player.playing) OnGold else Gold
                                 )
                             }
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = t("Kayıt #${index + 1}", "Recording #${index + 1}") +
+                                    text = t("Kayıt #{0}","Recording #{0}", index + 1) +
                                         " · ${(meta?.format ?: AudioFormatOption.fromFileName(fileName)).label}",
                                     style = Body.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
                                     maxLines = 1,
@@ -890,13 +875,13 @@ private fun Library.AudioStudioModal(
                                     color = Meta
                                 )
                             }
-                            Action(Icons.Rounded.Download, t("Dosyaya kaydet", "Save to file"), Meta) {
+                            Action(Icons.Rounded.Download, t("Dosyaya kaydet","Save to file"), Meta) {
                                 onExportSingle(fileName)
                             }
-                            Action(Icons.Rounded.Share, t("Paylaş", "Share"), Meta) {
+                            Action(Icons.Rounded.Share, t("Paylaş","Share"), Meta) {
                                 onShareSingle(fileName)
                             }
-                            Action(Icons.Rounded.DeleteOutline, t("Kaldır", "Remove"), Danger) {
+                            Action(Icons.Rounded.DeleteOutline, t("Kaldır","Remove"), Danger) {
                                 onRequestRemove(fileName)
                             }
                         }
@@ -939,7 +924,7 @@ private fun Library.AudioStudioModal(
                                 }
                                 Action(
                                     icon = Icons.Rounded.AddComment,
-                                    hint = t("Bu saniyeye not ekle", "Add note at this time"),
+                                    hint = t("Bu saniyeye not ekle","Add note at this time"),
                                     tint = Gold
                                 ) {
                                     playbackNoteTarget = if (playbackNoteTarget == index) null else index
@@ -972,7 +957,7 @@ private fun Library.AudioStudioModal(
                                         decorationBox = { inner ->
                                             if (playbackNoteDraft.isEmpty()) {
                                                 Text(
-                                                    t("Bu an için not…", "Note for this moment…"),
+                                                    t("Bu an için not…","Note for this moment…"),
                                                     style = Body.copy(fontSize = 14.sp),
                                                     color = Meta
                                                 )
@@ -980,8 +965,8 @@ private fun Library.AudioStudioModal(
                                             inner()
                                         }
                                     )
-                                    Action(Icons.Rounded.Add, t("Ekle", "Add"), Gold) {
-                                        val txt = playbackNoteDraft.trim().ifEmpty { t("★ İşaret", "★ Marker") }
+                                    Action(Icons.Rounded.Add, t("Ekle","Add"), Gold) {
+                                        val txt = playbackNoteDraft.trim().ifEmpty { t("★ İşaret","★ Marker") }
                                         onAppendTimestampLine(clipPos, txt, index, note.audio.size)
                                         playbackNoteDraft = ""
                                         playbackNoteTarget = null
@@ -1003,16 +988,13 @@ private fun Library.AudioStudioModal(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        t("Satır Zaman Damgaları (Audio Sync)", "Line Timestamps (Audio Sync)"),
+                        t("Satır Zaman Damgaları (Audio Sync)","Line Timestamps (Audio Sync)"),
                         style = MaterialTheme.typography.labelLarge,
                         color = Gold
                     )
                     if (markers.isEmpty()) {
                         Text(
-                            t(
-                                "Not metninde [01:24] gibi zaman damgaları yazdığında veya kayıt sırasında satır eklediğinde buraya tıklayarak doğrudan o saniyeden oynatabilirsin.",
-                                "Add lines while recording or write timestamps like [01:24] in your note to jump straight to that second."
-                            ),
+                            t("Not metninde [01:24] gibi zaman damgaları yazdığında veya kayıt sırasında satır eklediğinde buraya tıklayarak doğrudan o saniyeden oynatabilirsin.","Add lines while recording or write timestamps like [01:24] in your note to jump straight to that second."),
                             style = Small,
                             color = Meta
                         )
@@ -1051,7 +1033,7 @@ private fun Library.AudioStudioModal(
                                     }
                                     Spacer(Modifier.width(10.dp))
                                     Text(
-                                        text = marker.text.ifBlank { t("İşaretli an", "Bookmarked moment") },
+                                        text = marker.text.ifBlank { t("İşaretli an","Bookmarked moment") },
                                         style = Body.copy(fontSize = 14.sp),
                                         color = Paper,
                                         maxLines = 2,
@@ -1107,18 +1089,18 @@ private fun Library.DictationModal(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(t("Ücretsiz Dikte", "Free Dictation"), style = Heading.copy(fontSize = 22.sp))
+                    Text(t("Ücretsiz Dikte","Free Dictation"), style = Heading.copy(fontSize = 22.sp))
                     Text(
                         text = when {
-                            dictator.usingOnDevice -> t("Cihaz içi çevrimdışı tanıma", "On-device offline recognition")
-                            preferOffline -> t("Android yerleşik · Yalnız cihazda", "Android built-in · On device only")
-                            else -> t("Android yerleşik konuşma tanıma", "Android built-in speech recognition")
+                            dictator.usingOnDevice -> t("Cihaz içi çevrimdışı tanıma","On-device offline recognition")
+                            preferOffline -> t("Android yerleşik · Yalnız cihazda","Android built-in · On device only")
+                            else -> t("Android yerleşik konuşma tanıma","Android built-in speech recognition")
                         },
                         style = Small,
                         color = Meta
                     )
                 }
-                Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
             }
 
             // Language & Offline chips
@@ -1129,11 +1111,9 @@ private fun Library.DictationModal(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                listOf(
-                    DictationLanguage.TR to "TR",
-                    DictationLanguage.EN to "EN",
-                    DictationLanguage.AUTO to t("Oto", "Auto")
-                ).forEach { (option, title) ->
+                DictationLanguage.entries.map { d ->
+                    d to if (d == DictationLanguage.AUTO) t("Oto","Auto") else d.name
+                }.forEach { (option, title) ->
                     val selected = lang == option
                     Box(
                         modifier = Modifier
@@ -1147,7 +1127,7 @@ private fun Library.DictationModal(
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(title, color = if (selected) Ink else Paper, style = Small)
+                        Text(title, color = if (selected) OnGold else Paper, style = Small)
                     }
                 }
                 Spacer(Modifier.width(4.dp))
@@ -1165,7 +1145,7 @@ private fun Library.DictationModal(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        if (preferOffline) t("Çevrimdışı ✓", "Offline ✓") else t("Çevrimdışı", "Offline"),
+                        if (preferOffline) t("Çevrimdışı ✓","Offline ✓") else t("Çevrimdışı","Offline"),
                         color = if (preferOffline) Gold else Meta,
                         style = Small
                     )
@@ -1185,8 +1165,8 @@ private fun Library.DictationModal(
             ) {
                 if (dictator.committedText.isBlank() && dictator.partialText.isBlank()) {
                     Text(
-                        if (dictator.listening) t("Dinleniyor… Konuşmaya başla.", "Listening… Start speaking.")
-                        else t("Mikrofona dokun ve konuş. Metin anlık olarak burada görünür.", "Tap the mic and speak. Live text appears here."),
+                        if (dictator.listening) t("Dinleniyor… Konuşmaya başla.","Listening… Start speaking.")
+                        else t("Mikrofona dokun ve konuş. Metin anlık olarak burada görünür.","Tap the mic and speak. Live text appears here."),
                         style = Body.copy(fontSize = 15.sp),
                         color = Meta
                     )
@@ -1218,7 +1198,7 @@ private fun Library.DictationModal(
                         .clickable { dictator.clear() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.DeleteOutline, t("Temizle", "Clear"), tint = Meta)
+                    Icon(Icons.Rounded.DeleteOutline, t("Temizle","Clear"), tint = Meta)
                 }
 
                 Box(
@@ -1231,15 +1211,15 @@ private fun Library.DictationModal(
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 dictator.stop()
                             } else {
-                                onStartListening(lang.resolveTag(en), preferOffline)
+                                onStartListening(lang.resolveTag(), preferOffline)
                             }
                         },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         if (dictator.listening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-                        if (dictator.listening) t("Durdur", "Stop") else t("Dinle", "Listen"),
-                        tint = if (dictator.listening) Paper else Ink
+                        if (dictator.listening) t("Durdur","Stop") else t("Dinle","Listen"),
+                        tint = if (dictator.listening) Paper else OnGold
                     )
                 }
 
@@ -1257,8 +1237,8 @@ private fun Library.DictationModal(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        t("Nota Ekle", "Insert into Note"),
-                        color = if (readyText.isNotBlank()) Ink else Meta,
+                        t("Nota Ekle","Insert into Note"),
+                        color = if (readyText.isNotBlank()) OnGold else Meta,
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -1312,14 +1292,14 @@ fun Library.AudioSettings() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            t("Ses ve dikte", "Audio & dictation"),
+            t("Ses ve dikte","Audio & dictation"),
             style = MaterialTheme.typography.labelLarge,
             color = Gold
         )
 
         // Recording format
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(t("Kayıt formatı (48 kHz)", "Recording format (48 kHz)"), style = Body)
+            Text(t("Kayıt formatı (48 kHz)","Recording format (48 kHz)"), style = Body)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1344,21 +1324,21 @@ fun Library.AudioSettings() {
                     ) {
                         Text(
                             option.label,
-                            color = if (selected) Ink else Paper,
+                            color = if (selected) OnGold else Paper,
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }
             }
             val formatNote = when (format) {
-                AudioFormatOption.WAV -> t("Kayıpsız 48 kHz PCM (.wav)", "Lossless 48 kHz PCM (.wav)")
+                AudioFormatOption.WAV -> t("Kayıpsız 48 kHz PCM (.wav)","Lossless 48 kHz PCM (.wav)")
                 AudioFormatOption.FLAC ->
-                    if (flacSupported) t("Kayıpsız sıkıştırılmış 48 kHz (.flac)", "Lossless compressed 48 kHz (.flac)")
-                    else t("Cihazda FLAC kodlayıcı yok; WAV (48 kHz) kullanılır.", "No FLAC encoder on device; falls back to WAV (48 kHz).")
-                AudioFormatOption.M4A -> t("Yüksek kalite 48 kHz AAC (.m4a)", "High-quality 48 kHz AAC (.m4a)")
+                    if (flacSupported) t("Kayıpsız sıkıştırılmış 48 kHz (.flac)","Lossless compressed 48 kHz (.flac)")
+                    else t("Cihazda FLAC kodlayıcı yok; WAV (48 kHz) kullanılır.","No FLAC encoder on device; falls back to WAV (48 kHz).")
+                AudioFormatOption.M4A -> t("Yüksek kalite 48 kHz AAC (.m4a)","High-quality 48 kHz AAC (.m4a)")
                 AudioFormatOption.MP3 ->
-                    if (mp3Supported) t("48 kHz MP3 (.mp3)", "48 kHz MP3 (.mp3)")
-                    else t("Cihazda yerleşik MP3 kodlayıcı yok; M4A (48 kHz) kullanılır.", "No built-in MP3 encoder on device; falls back to M4A (48 kHz).")
+                    if (mp3Supported) t("48 kHz MP3 (.mp3)","48 kHz MP3 (.mp3)")
+                    else t("Cihazda yerleşik MP3 kodlayıcı yok; M4A (48 kHz) kullanılır.","No built-in MP3 encoder on device; falls back to M4A (48 kHz).")
             }
             Text(formatNote, style = Small, color = Meta)
         }
@@ -1371,10 +1351,10 @@ fun Library.AudioSettings() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text(t("Gürültü azaltma", "Noise suppression"), style = Body)
+                Text(t("Gürültü azaltma","Noise suppression"), style = Body)
                 Text(
-                    if (hwNoiseAvailable) t("Donanım gürültü azaltma etkin", "Hardware noise suppressor available")
-                    else t("Ses tanıma mikrofon profili kullanılır", "Uses voice-optimized microphone profile"),
+                    if (hwNoiseAvailable) t("Donanım gürültü azaltma etkin","Hardware noise suppressor available")
+                    else t("Ses tanıma mikrofon profili kullanılır","Uses voice-optimized microphone profile"),
                     style = Small,
                     color = Meta
                 )
@@ -1396,12 +1376,9 @@ fun Library.AudioSettings() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text(t("Yalnız çevrimdışı dikte", "Offline dictation only"), style = Body)
+                Text(t("Yalnız çevrimdışı dikte","Offline dictation only"), style = Body)
                 Text(
-                    t(
-                        "Kapalıyken sistem tanıyıcısı sesi internet üzerinden işleyebilir.",
-                        "When off, the system recognizer may process speech online."
-                    ),
+                    t("Kapalıyken sistem tanıyıcısı sesi internet üzerinden işleyebilir.","When off, the system recognizer may process speech online."),
                     style = Small,
                     color = Meta
                 )
@@ -1417,13 +1394,11 @@ fun Library.AudioSettings() {
 
         // Dictation language
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(t("Dikte dili", "Dictation language"), style = Body)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(t("Dikte dili","Dictation language"), style = Body)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    DictationLanguage.AUTO to t("Uygulama dili", "App language"),
-                    DictationLanguage.TR to "Türkçe",
-                    DictationLanguage.EN to "English"
-                ).forEach { (opt, label) ->
+                    DictationLanguage.AUTO to t("Uygulama dili","App language")
+                ).plus(DictationLanguage.entries.mapNotNull { d -> Lang.choices.find { it.first == d.id }?.let { d to it.second } }).forEach { (opt, label) ->
                     val selected = dictLang == opt
                     Box(
                         modifier = Modifier
@@ -1437,7 +1412,7 @@ fun Library.AudioSettings() {
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(label, color = if (selected) Ink else Paper, style = Small)
+                        Text(label, color = if (selected) OnGold else Paper, style = Small)
                     }
                 }
             }
@@ -1445,7 +1420,7 @@ fun Library.AudioSettings() {
 
         // Default playback speed
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(t("Varsayılan oynatma hızı", "Default playback speed"), style = Body)
+            Text(t("Varsayılan oynatma hızı","Default playback speed"), style = Body)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1466,7 +1441,7 @@ fun Library.AudioSettings() {
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("${spd}x", color = if (selected) Ink else Paper, style = Small)
+                        Text("${spd}x", color = if (selected) OnGold else Paper, style = Small)
                     }
                 }
             }

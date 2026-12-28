@@ -102,7 +102,7 @@ internal fun mediaMimeType(fileName: String): String = when (fileName.substringA
 }
 
 internal fun formatTimestamp(epochMillis: Long, en: Boolean): String {
-    val locale = if (en) Locale.ENGLISH else Locale.forLanguageTag("tr-TR")
+    val locale = appLocale(en)
     val zdt = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())
     return zdt.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", locale))
 }
@@ -162,7 +162,7 @@ internal fun buildMarkdown(
     mediaPrefix: String = "",
     drawingFileName: String? = null
 ): String = buildString {
-    val title = note.title.ifBlank { if (en) "Untitled" else "Başlıksız" }
+    val title = note.title.ifBlank { tx("Başlıksız","Untitled") }
     val tags = extractTags(note.body)
 
     if (options.obsidianFrontmatter) {
@@ -204,10 +204,10 @@ internal fun buildMarkdown(
 
     if (options.includeDrawing && note.sheet.lines.isNotEmpty()) {
         if (drawingFileName != null) {
-            appendLine("![${if (en) "Drawing" else "Çizim"}](${mediaPrefix}$drawingFileName)")
+            appendLine("![${tx("Çizim","Drawing")}](${mediaPrefix}$drawingFileName)")
         } else {
             val count = note.sheet.lines.size
-            appendLine("> ${if (en) "Drawing attached ($count strokes)" else "Çizim eklendi ($count çizgi)"}")
+            appendLine("> ${tx("Çizim eklendi ({0} çizgi)","Drawing attached ({0} strokes)", count)}")
         }
         appendLine()
     }
@@ -225,7 +225,7 @@ internal fun buildMarkdown(
     if (!options.hideAudio) {
         val audios = existingFiles(context, note.audio)
         if (audios.isNotEmpty()) {
-            appendLine(if (en) "## Audio Recordings" else "## Ses Kayıtları")
+            appendLine(tx("## Ses Kayıtları","## Audio Recordings"))
             appendLine()
             for (file in audios) {
                 if (mediaPrefix.isNotEmpty()) {
@@ -252,7 +252,7 @@ internal fun buildHtml(
     val fg = if (light) "#0D0D0F" else "#F5F5F7"
     val meta = if (light) "#686878" else "#9A9AA6"
     val accent = if (light) "#BD6200" else "#FFDD00"
-    val title = note.title.ifBlank { if (en) "Untitled" else "Başlıksız" }
+    val title = note.title.ifBlank { tx("Başlıksız","Untitled") }
 
     val bodyHtml = note.body.lines().joinToString("\n") { rawLine ->
         if (rawLine.isBlank()) {
@@ -290,7 +290,7 @@ internal fun buildHtml(
     val audioHtml = if (!options.hideAudio) {
         val audios = existingFiles(context, note.audio)
         if (audios.isEmpty()) "" else buildString {
-            append("<section class=\"audio-list\"><h2>${if (en) "Audio Recordings" else "Ses Kayıtları"}</h2>")
+            append("<section class=\"audio-list\"><h2>${tx("Ses Kayıtları","Audio Recordings")}</h2>")
             for (file in audios) {
                 val mime = mediaMimeType(file.name)
                 val sizeLabel = formatFileSize(file.length())
@@ -306,7 +306,7 @@ internal fun buildHtml(
     } else ""
 
     return """<!DOCTYPE html>
-<html lang="${if (en) "en" else "tr"}">
+<html lang="${Lang.code}"${if (Lang.rtl) " dir=\"rtl\"" else ""}>
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -447,7 +447,7 @@ internal fun writeDocx(
     en: Boolean,
     out: OutputStream
 ) {
-    val title = note.title.ifBlank { if (en) "Untitled" else "Başlıksız" }
+    val title = note.title.ifBlank { tx("Başlıksız","Untitled") }
     val media = mutableListOf<DocxMedia>()
     var nextRelId = 2
 
@@ -618,7 +618,7 @@ internal fun writeDocx(
         if (!options.hideAudio) {
             val audios = existingFiles(context, note.audio)
             if (audios.isNotEmpty()) {
-                val heading = if (en) "Audio Recordings" else "Ses Kayıtları"
+                val heading = tx("Ses Kayıtları","Audio Recordings")
                 append("""<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>${escapeXml(heading)}</w:t></w:r></w:p>""")
                 for (file in audios) {
                     val line = "• ${file.name} (${formatFileSize(file.length())})"
@@ -847,7 +847,7 @@ internal suspend fun Library.exportFolderMarkdownToTree(
 
         for (item in items) {
             if (item.kind == Kind.FOLDER || item.kind == Kind.BOOK) {
-                val dirName = uniqueName(sanitizeFileName(item.title, if (en) "Folder" else "Klasor"))
+                val dirName = uniqueName(sanitizeFileName(item.title, tx("Klasor","Folder")))
                 val subDirUri = DocumentsContract.createDocument(
                     resolver,
                     parentDocUri,
@@ -861,7 +861,7 @@ internal suspend fun Library.exportFolderMarkdownToTree(
                 } else {
                     full(item.id) ?: item
                 }
-                val baseName = sanitizeFileName(fullNote.title, if (en) "Untitled" else "Basliksiz")
+                val baseName = sanitizeFileName(fullNote.title, tx("Basliksiz","Untitled"))
                 val mdFileName = uniqueName(baseName, "md")
 
                 var drawingName: String? = null
@@ -926,7 +926,7 @@ internal suspend fun Library.exportFolderMarkdownToTree(
 
     val startUri = if (folderId != 0L) {
         val folder = find(folderId)
-        val dirName = sanitizeFileName(folder?.title.orEmpty(), if (en) "SparkNote" else "SparkNote")
+        val dirName = sanitizeFileName(folder?.title.orEmpty(), tx("SparkNote","SparkNote"))
         DocumentsContract.createDocument(resolver, rootDocUri, DocumentsContract.Document.MIME_TYPE_DIR, dirName)
             ?: rootDocUri
     } else {

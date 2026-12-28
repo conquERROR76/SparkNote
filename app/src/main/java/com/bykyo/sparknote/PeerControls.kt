@@ -154,7 +154,7 @@ fun Library.NearbyPeerDialog(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         if (results.values.all { it }) refreshTick++
-        else toast(t("Bluetooth izni reddedildi.", "Bluetooth permission denied."))
+        else toast(t("Bluetooth izni reddedildi.","Bluetooth permission denied."))
     }
 
     val bonded = remember(refreshTick) {
@@ -185,10 +185,10 @@ fun Library.NearbyPeerDialog(
                 Icon(Icons.Rounded.WifiTethering, null, tint = Gold, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(t("Yakındaki Cihazlar", "Nearby Devices"), style = Heading.copy(fontSize = 18.sp))
-                    Text(t("Wi-Fi & Bluetooth Radar · TLS", "Wi-Fi & Bluetooth Radar · TLS"), style = Small, color = Meta)
+                    Text(t("Yakındaki Cihazlar","Nearby Devices"), style = Heading.copy(fontSize = 18.sp))
+                    Text(t("Wi-Fi & Bluetooth Radar · TLS","Wi-Fi & Bluetooth Radar · TLS"), style = Small, color = Meta)
                 }
-                Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
             }
 
             when (val st = controller.state) {
@@ -221,18 +221,12 @@ fun Library.NearbyPeerDialog(
                                 Icon(Icons.Rounded.Devices, null, tint = Gold, modifier = Modifier.size(28.dp))
                             }
                             Text(
-                                t(
-                                    "Aynı Wi-Fi ve Bluetooth cihazları taranıyor…",
-                                    "Scanning Wi-Fi and Bluetooth devices…"
-                                ),
+                                t("Aynı Wi-Fi ve Bluetooth cihazları taranıyor…","Scanning Wi-Fi and Bluetooth devices…"),
                                 style = Small,
                                 color = Paper
                             )
                             Text(
-                                t(
-                                    "Karşı cihazda nottan 'İzinli kopya paylaş' açıp QR okutabilir veya aşağıdan seçebilirsin.",
-                                    "Open 'Authorized copy share' on the other device to scan QR or pick it below."
-                                ),
+                                t("Karşı cihazda nottan 'İzinli kopya paylaş' açıp QR okutabilir veya aşağıdan seçebilirsin.","Open 'Authorized copy share' on the other device to scan QR or pick it below."),
                                 style = Small,
                                 color = Meta,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -253,26 +247,26 @@ fun Library.NearbyPeerDialog(
                                         pinnedFp = parsed.fingerprintHex
                                         controller.startReceiverWifi(parsed.host, parsed.port, parsed.code, parsed.fingerprintHex)
                                     } else {
-                                        toast(t("Geçersiz SparkNote QR kodu", "Invalid SparkNote QR code"))
+                                        toast(t("Geçersiz SparkNote QR kodu","Invalid SparkNote QR code"))
                                     }
                                 }.addOnFailureListener {
-                                    toast(t("QR okuyucu hazır değil", "QR scanner unavailable"))
+                                    toast(t("QR okuyucu hazır değil","QR scanner unavailable"))
                                 }
                         },
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                     ) {
                         Icon(Icons.Rounded.QrCodeScanner, null, Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(t("QR Tara ve Otomatik Bağlan", "Scan QR & Auto-Connect"), fontWeight = FontWeight.Bold)
+                        Text(t("QR Tara ve Otomatik Bağlan","Scan QR & Auto-Connect"), fontWeight = FontWeight.Bold)
                     }
 
                     // Discovered Wi-Fi peers
-                    Text(t("Wi-Fi Üzerinde Bulunanlar", "Found on Wi-Fi"), style = Small, color = Gold)
+                    Text(t("Wi-Fi Üzerinde Bulunanlar","Found on Wi-Fi"), style = Small, color = Gold)
                     if (discovered.isEmpty()) {
                         Text(
-                            t("Henüz paylaşım açan Wi-Fi cihazı görünmedi.", "No sharing Wi-Fi devices seen yet."),
+                            t("Henüz paylaşım açan Wi-Fi cihazı görünmedi.","No sharing Wi-Fi devices seen yet."),
                             style = Small,
                             color = Meta
                         )
@@ -299,7 +293,7 @@ fun Library.NearbyPeerDialog(
                                         Text(d.serviceName, style = Body.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
                                         Text("${d.host}:${d.port}", style = Small, color = Meta)
                                     }
-                                    Text(t("Seç", "Pick"), style = Small, color = Gold)
+                                    Text(t("Seç","Pick"), style = Small, color = Gold)
                                 }
                             }
                         }
@@ -307,8 +301,8 @@ fun Library.NearbyPeerDialog(
 
                     // Bluetooth peers
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(t("Bluetooth Cihazları", "Bluetooth Devices"), style = Small, color = Gold, modifier = Modifier.weight(1f))
-                        Action(Icons.Rounded.Refresh, t("Yenile", "Refresh"), Meta) { refreshTick++ }
+                        Text(t("Bluetooth Cihazları","Bluetooth Devices"), style = Small, color = Gold, modifier = Modifier.weight(1f))
+                        Action(Icons.Rounded.Refresh, t("Yenile","Refresh"), Meta) { refreshTick++ }
                     }
                     if (!PeerBluetooth.hasPermissions(context)) {
                         OutlinedButton(
@@ -317,11 +311,11 @@ fun Library.NearbyPeerDialog(
                         ) {
                             Icon(Icons.Rounded.Bluetooth, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(t("Bluetooth araması için izin ver", "Grant Bluetooth permission"))
+                            Text(t("Bluetooth araması için izin ver","Grant Bluetooth permission"))
                         }
                     } else if (bonded.isEmpty()) {
                         Text(
-                            t("Eşleşmiş Bluetooth cihazı yok veya Bluetooth kapalı.", "No paired Bluetooth devices or Bluetooth is off."),
+                            t("Eşleşmiş Bluetooth cihazı yok veya Bluetooth kapalı.","No paired Bluetooth devices or Bluetooth is off."),
                             style = Small,
                             color = Meta
                         )
@@ -345,7 +339,7 @@ fun Library.NearbyPeerDialog(
                                     Icon(Icons.Rounded.Bluetooth, null, tint = if (chosen) Gold else Meta, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(10.dp))
                                     Text(name, style = Body.copy(fontSize = 14.sp), color = if (chosen) Gold else Paper, modifier = Modifier.weight(1f))
-                                    Text(t("Seç", "Pick"), style = Small, color = Gold)
+                                    Text(t("Seç","Pick"), style = Small, color = Gold)
                                 }
                             }
                         }
@@ -364,20 +358,20 @@ fun Library.NearbyPeerDialog(
                                     pinnedFp = parsed.fingerprintHex
                                     controller.startReceiverWifi(parsed.host, parsed.port, parsed.code, parsed.fingerprintHex)
                                 } else {
-                                    toast(t("Panoda SparkNote bağlantısı yok", "No SparkNote link in clipboard"))
+                                    toast(t("Panoda SparkNote bağlantısı yok","No SparkNote link in clipboard"))
                                 }
                             },
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(Icons.Rounded.ContentPaste, null, Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(t("Yapıştır", "Paste"), maxLines = 1)
+                            Text(t("Yapıştır","Paste"), maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = { manualOpen = !manualOpen },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(if (manualOpen) t("Kodu gizle", "Hide manual") else t("Kod ile bağlan", "Enter code"), maxLines = 1)
+                            Text(if (manualOpen) t("Kodu gizle","Hide manual") else t("Kod ile bağlan","Enter code"), maxLines = 1)
                         }
                     }
 
@@ -385,20 +379,20 @@ fun Library.NearbyPeerDialog(
                         OutlinedTextField(
                             value = pairingCode,
                             onValueChange = { pairingCode = it.filter(Char::isDigit).take(6) },
-                            label = { Text(t("6 haneli eşleşme kodu", "6-digit pairing code")) },
+                            label = { Text(t("6 haneli eşleşme kodu","6-digit pairing code")) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         if (selectedBtAddress.isNotBlank()) {
                             Button(
                                 onClick = {
-                                    if (pairingCode.length != 6) toast(t("6 haneli kodu girin", "Enter 6-digit code"))
+                                    if (pairingCode.length != 6) toast(t("6 haneli kodu girin","Enter 6-digit code"))
                                     else controller.startReceiverBluetooth(selectedBtName, selectedBtAddress, pairingCode)
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                             ) {
-                                Text(t("Bluetooth ile Bağlan ($selectedBtName)", "Connect via Bluetooth ($selectedBtName)"), fontWeight = FontWeight.Bold)
+                                Text(t("Bluetooth ile Bağlan ({0})","Connect via Bluetooth ({0})", selectedBtName), fontWeight = FontWeight.Bold)
                             }
                         }
                         if (host.isNotBlank() || selectedBtAddress.isBlank()) {
@@ -406,7 +400,7 @@ fun Library.NearbyPeerDialog(
                                 OutlinedTextField(
                                     value = host,
                                     onValueChange = { host = it.trim(); pinnedFp = null },
-                                    label = { Text(t("IP adresi", "IP address")) },
+                                    label = { Text(t("IP adresi","IP address")) },
                                     singleLine = true,
                                     modifier = Modifier.weight(1.5f)
                                 )
@@ -422,17 +416,17 @@ fun Library.NearbyPeerDialog(
                                 onClick = {
                                     val port = portText.toIntOrNull()
                                     if (host.isBlank() || port == null || port !in 1..65535) {
-                                        toast(t("Geçerli IP ve port girin.", "Enter valid IP and port."))
+                                        toast(t("Geçerli IP ve port girin.","Enter valid IP and port."))
                                     } else if (pairingCode.length != 6) {
-                                        toast(t("6 haneli kodu girin.", "Enter 6-digit code."))
+                                        toast(t("6 haneli kodu girin.","Enter 6-digit code."))
                                     } else {
                                         controller.startReceiverWifi(host, port, pairingCode, pinnedFp)
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                             ) {
-                                Text(t("Wi-Fi ile Bağlan", "Connect via Wi-Fi"), fontWeight = FontWeight.Bold)
+                                Text(t("Wi-Fi ile Bağlan","Connect via Wi-Fi"), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -459,9 +453,9 @@ private fun Library.PeerSenderControl(note: Note) {
         onDispose { controller.reset() }
     }
 
-    Action(Icons.Rounded.Share, t("İzinli kopya paylaş", "Authorized copy share"), Paper) {
+    Action(Icons.Rounded.Share, t("İzinli kopya paylaş","Authorized copy share"), Paper) {
         if (note.kind != Kind.PAGE) {
-            toast(t("Yalnız tekil not sayfası paylaşılabilir.", "Only a single note page can be shared."))
+            toast(t("Yalnız tekil not sayfası paylaşılabilir.","Only a single note page can be shared."))
         } else {
             open = true
         }
@@ -498,7 +492,7 @@ private fun Library.PeerSenderDialog(
         if (results.values.all { it }) {
             controller.startSender(note, permission, PeerTransport.BLUETOOTH_TLS)
         } else {
-            toast(t("Bluetooth izni reddedildi.", "Bluetooth permission denied."))
+            toast(t("Bluetooth izni reddedildi.","Bluetooth permission denied."))
         }
     }
 
@@ -525,11 +519,11 @@ private fun Library.PeerSenderDialog(
                 Icon(Icons.Rounded.Lock, null, tint = Gold, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    t("İzinli kopya paylaş", "Authorized copy share"),
+                    t("İzinli kopya paylaş","Authorized copy share"),
                     style = Heading.copy(fontSize = 18.sp),
                     modifier = Modifier.weight(1f)
                 )
-                Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
             }
 
             Column(
@@ -541,10 +535,7 @@ private fun Library.PeerSenderDialog(
             ) {
                 Text(label(note), style = Body.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    t(
-                        "Yalnız bu notun şifreli kopyası gönderilir. Özgün not sende değişmeden kalır.",
-                        "Only an encrypted copy of this note is sent. Your original stays unchanged."
-                    ),
+                    t("Yalnız bu notun şifreli kopyası gönderilir. Özgün not sende değişmeden kalır.","Only an encrypted copy of this note is sent. Your original stays unchanged."),
                     style = Small,
                     color = Meta
                 )
@@ -554,21 +545,21 @@ private fun Library.PeerSenderDialog(
                 is PeerState.Idle, is PeerState.Completed, is PeerState.Cancelled, is PeerState.Error -> {
                     PeerStatusBanner(st)
 
-                    Text(t("Erişim izni", "Access permission"), style = Small, color = Gold)
+                    Text(t("Erişim izni","Access permission"), style = Small, color = Gold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PeerChip(
-                            label = t("Okuma (RO)", "Read-only"),
+                            label = t("Okuma (RO)","Read-only"),
                             selected = permission == PeerPermission.READ_ONLY,
                             onClick = { permission = PeerPermission.READ_ONLY }
                         )
                         PeerChip(
-                            label = t("Kopyada düzenle", "Edit copy"),
+                            label = t("Kopyada düzenle","Edit copy"),
                             selected = permission == PeerPermission.EDIT_COPY,
                             onClick = { permission = PeerPermission.EDIT_COPY }
                         )
                     }
 
-                    Text(t("Bağlantı yolu (TLS)", "Transport (TLS)"), style = Small, color = Gold)
+                    Text(t("Bağlantı yolu (TLS)","Transport (TLS)"), style = Small, color = Gold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PeerChip(
                             label = "Wi-Fi TLS",
@@ -585,9 +576,9 @@ private fun Library.PeerSenderDialog(
                     Button(
                         onClick = { startSharing() },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                     ) {
-                        Text(t("Paylaşımı başlat", "Start sharing"), fontWeight = FontWeight.Bold)
+                        Text(t("Paylaşımı başlat","Start sharing"), fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -602,9 +593,9 @@ private fun Library.PeerSenderDialog(
                     ) {
                         Text(
                             if (st.transport == PeerTransport.WIFI_TLS) {
-                                t("Aynı Wi-Fi'da alıcı bekleniyor (TLS)…", "Waiting for receiver on Wi-Fi (TLS)…")
+                                t("Aynı Wi-Fi'da alıcı bekleniyor (TLS)…","Waiting for receiver on Wi-Fi (TLS)…")
                             } else {
-                                t("Bluetooth eşleşmeli alıcı bekleniyor (TLS)…", "Waiting for Bluetooth peer (TLS)…")
+                                t("Bluetooth eşleşmeli alıcı bekleniyor (TLS)…","Waiting for Bluetooth peer (TLS)…")
                             },
                             style = Small,
                             color = Gold
@@ -618,13 +609,13 @@ private fun Library.PeerSenderDialog(
                             ) {
                                 Image(
                                     bitmap = bmp.asImageBitmap(),
-                                    contentDescription = t("Eşleşme QR kodu", "Pairing QR code"),
+                                    contentDescription = t("Eşleşme QR kodu","Pairing QR code"),
                                     modifier = Modifier.size(188.dp)
                                 )
                             }
                         }
                         Text(
-                            t("Eşleşme kodu: ", "Pairing code: ") + st.pairingCode,
+                            t("Eşleşme kodu: ","Pairing code: ") + st.pairingCode,
                             style = Heading.copy(fontSize = 22.sp),
                             color = Gold
                         )
@@ -640,16 +631,16 @@ private fun Library.PeerSenderDialog(
                             OutlinedButton(
                                 onClick = {
                                     clipboard.setText(AnnotatedString(uri))
-                                    toast(t("Eşleşme bağlantısı kopyalandı", "Pairing link copied"))
+                                    toast(t("Eşleşme bağlantısı kopyalandı","Pairing link copied"))
                                 }
                             ) {
                                 Icon(Icons.Rounded.ContentCopy, null, Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(t("Bağlantıyı kopyala", "Copy link"))
+                                Text(t("Bağlantıyı kopyala","Copy link"))
                             }
                         }
                         TextButton(onClick = { controller.cancel() }) {
-                            Text(t("İptal", "Cancel"), color = Danger)
+                            Text(t("İptal","Cancel"), color = Danger)
                         }
                     }
                 }
@@ -673,7 +664,7 @@ private fun Library.PeerSenderDialog(
 
             if (grants.isNotEmpty()) {
                 HorizontalDivider(color = Line)
-                Text(t("Bu notun paylaşılan izinleri", "Permissions for this note"), style = Small, color = Gold)
+                Text(t("Bu notun paylaşılan izinleri","Permissions for this note"), style = Small, color = Gold)
                 grants.forEach { grant ->
                     Row(
                         Modifier
@@ -685,8 +676,8 @@ private fun Library.PeerSenderDialog(
                         Column(Modifier.weight(1f)) {
                             Text(grant.peerDevice, style = Body.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                (if (grant.permission == PeerPermission.READ_ONLY) t("Okuma", "Read-only") else t("Kopyada düzenle", "Edit copy")) +
-                                    if (grant.revoked) " · " + t("Geri alındı", "Revoked") else "",
+                                (if (grant.permission == PeerPermission.READ_ONLY) t("Okuma","Read-only") else t("Kopyada düzenle","Edit copy")) +
+                                    if (grant.revoked) " · " + t("Geri alındı","Revoked") else "",
                                 style = Small,
                                 color = if (grant.revoked) Danger else Meta
                             )
@@ -698,17 +689,14 @@ private fun Library.PeerSenderDialog(
                             }
                         ) {
                             Text(
-                                if (grant.revoked) t("İzin ver", "Allow") else t("Geri al", "Revoke"),
+                                if (grant.revoked) t("İzin ver","Allow") else t("Geri al","Revoke"),
                                 color = if (grant.revoked) Gold else Danger
                             )
                         }
                     }
                 }
                 Text(
-                    t(
-                        "Erişimi geri almak yeni aktarımları durdurur; önceki kopyalar silinmez.",
-                        "Revoking stops future access; previously received copies are not deleted."
-                    ),
+                    t("Erişimi geri almak yeni aktarımları durdurur; önceki kopyalar silinmez.","Revoking stops future access; previously received copies are not deleted."),
                     style = Small,
                     color = Meta
                 )
@@ -774,7 +762,7 @@ private fun Library.PeerReceiverSection() {
         if (results.values.all { it }) {
             refreshTick++
         } else {
-            toast(t("Bluetooth izni reddedildi.", "Bluetooth permission denied."))
+            toast(t("Bluetooth izni reddedildi.","Bluetooth permission denied."))
         }
     }
 
@@ -795,16 +783,13 @@ private fun Library.PeerReceiverSection() {
             Icon(Icons.Rounded.Devices, null, tint = Gold, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                t("Cihazlar arası izinli paylaşım", "Authorized peer sharing"),
+                t("Cihazlar arası izinli paylaşım","Authorized peer sharing"),
                 style = MaterialTheme.typography.labelLarge,
                 color = Gold
             )
         }
         Text(
-            t(
-                "Aynı Wi-Fi (TLS) veya Bluetooth üzerinden karşılıklı onayla tekil not kopyası al. Kopyalar gönderen cihazın adıyla ayrı klasöre kaydedilir.",
-                "Receive a single note copy over local Wi-Fi (TLS) or Bluetooth with mutual approval. Copies are saved in a separate folder named after the sender device."
-            ),
+            t("Aynı Wi-Fi (TLS) veya Bluetooth üzerinden karşılıklı onayla tekil not kopyası al. Kopyalar gönderen cihazın adıyla ayrı klasöre kaydedilir.","Receive a single note copy over local Wi-Fi (TLS) or Bluetooth with mutual approval. Copies are saved in a separate folder named after the sender device."),
             style = Small,
             color = Meta
         )
@@ -813,7 +798,7 @@ private fun Library.PeerReceiverSection() {
             OutlinedTextField(
                 value = deviceName,
                 onValueChange = { deviceName = it.take(40) },
-                label = { Text(t("Bu cihazın adı", "This device name")) },
+                label = { Text(t("Bu cihazın adı","This device name")) },
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )
@@ -821,10 +806,10 @@ private fun Library.PeerReceiverSection() {
                 onClick = {
                     controller.store.deviceName = deviceName
                     deviceName = controller.store.deviceName
-                    toast(t("Cihaz adı kaydedildi", "Device name saved"))
+                    toast(t("Cihaz adı kaydedildi","Device name saved"))
                 }
             ) {
-                Text(t("Kaydet", "Save"), color = Gold)
+                Text(t("Kaydet","Save"), color = Gold)
             }
         }
         Text("TLS: $localFingerprint", style = Small, color = Meta)
@@ -855,7 +840,7 @@ private fun Library.PeerReceiverSection() {
 
                 if (transport == PeerTransport.WIFI_TLS) {
                     if (discovered.isNotEmpty()) {
-                        Text(t("Yakındaki SparkNote cihazları", "Nearby SparkNote devices"), style = Small, color = Gold)
+                        Text(t("Yakındaki SparkNote cihazları","Nearby SparkNote devices"), style = Small, color = Gold)
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             discovered.forEach { d ->
                                 Row(
@@ -900,23 +885,23 @@ private fun Library.PeerReceiverSection() {
                                 portText = parsed.port.toString()
                                 pairingCode = parsed.code
                                 pinnedFp = parsed.fingerprintHex
-                                toast(t("QR / eşleşme bağlantısı uygulandı", "QR / pairing link applied"))
+                                toast(t("QR / eşleşme bağlantısı uygulandı","QR / pairing link applied"))
                             } else {
-                                toast(t("Panoda geçerli SparkNote bağlantısı yok", "No valid SparkNote link in clipboard"))
+                                toast(t("Panoda geçerli SparkNote bağlantısı yok","No valid SparkNote link in clipboard"))
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Rounded.ContentPaste, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(t("QR / Eşleşme bağlantısını yapıştır", "Paste QR / Pairing link"))
+                        Text(t("QR / Eşleşme bağlantısını yapıştır","Paste QR / Pairing link"))
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = host,
                             onValueChange = { host = it.trim(); pinnedFp = null },
-                            label = { Text(t("IP adresi", "IP address")) },
+                            label = { Text(t("IP adresi","IP address")) },
                             singleLine = true,
                             modifier = Modifier.weight(1.5f)
                         )
@@ -931,13 +916,13 @@ private fun Library.PeerReceiverSection() {
                     OutlinedTextField(
                         value = pairingCode,
                         onValueChange = { pairingCode = it.filter(Char::isDigit).take(6) },
-                        label = { Text(t("6 haneli eşleşme kodu", "6-digit pairing code")) },
+                        label = { Text(t("6 haneli eşleşme kodu","6-digit pairing code")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     pinnedFp?.let { fp ->
                         Text(
-                            t("Sabitlenen TLS parmak izi: ", "Pinned TLS fingerprint: ") + formatShortFingerprint(fp),
+                            t("Sabitlenen TLS parmak izi: ","Pinned TLS fingerprint: ") + formatShortFingerprint(fp),
                             style = Small,
                             color = Gold
                         )
@@ -947,17 +932,17 @@ private fun Library.PeerReceiverSection() {
                         onClick = {
                             val port = portText.toIntOrNull()
                             if (host.isBlank() || port == null || port !in 1..65535) {
-                                toast(t("Geçerli IP ve port girin.", "Enter valid IP and port."))
+                                toast(t("Geçerli IP ve port girin.","Enter valid IP and port."))
                             } else if (pairingCode.length != 6) {
-                                toast(t("6 haneli eşleşme kodunu girin.", "Enter the 6-digit pairing code."))
+                                toast(t("6 haneli eşleşme kodunu girin.","Enter the 6-digit pairing code."))
                             } else {
                                 controller.startReceiverWifi(host, port, pairingCode, pinnedFp)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                     ) {
-                        Text(t("Bağlan ve kopya al", "Connect & receive copy"), fontWeight = FontWeight.Bold)
+                        Text(t("Bağlan ve kopya al","Connect & receive copy"), fontWeight = FontWeight.Bold)
                     }
                 } else {
                     if (!PeerBluetooth.hasPermissions(context)) {
@@ -967,21 +952,21 @@ private fun Library.PeerReceiverSection() {
                         ) {
                             Icon(Icons.Rounded.Bluetooth, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(t("Bluetooth izni ver", "Grant Bluetooth permission"))
+                            Text(t("Bluetooth izni ver","Grant Bluetooth permission"))
                         }
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                t("Eşleşmiş Bluetooth cihazları", "Paired Bluetooth devices"),
+                                t("Eşleşmiş Bluetooth cihazları","Paired Bluetooth devices"),
                                 style = Small,
                                 color = Gold,
                                 modifier = Modifier.weight(1f)
                             )
-                            Action(Icons.Rounded.Refresh, t("Yenile", "Refresh"), Meta) { refreshTick++ }
+                            Action(Icons.Rounded.Refresh, t("Yenile","Refresh"), Meta) { refreshTick++ }
                         }
                         if (bonded.isEmpty()) {
                             Text(
-                                t("Eşleşmiş Bluetooth cihazı bulunamadı veya Bluetooth kapalı.", "No paired Bluetooth devices found or Bluetooth is off."),
+                                t("Eşleşmiş Bluetooth cihazı bulunamadı veya Bluetooth kapalı.","No paired Bluetooth devices found or Bluetooth is off."),
                                 style = Small,
                                 color = Meta
                             )
@@ -1011,24 +996,24 @@ private fun Library.PeerReceiverSection() {
                         OutlinedTextField(
                             value = pairingCode,
                             onValueChange = { pairingCode = it.filter(Char::isDigit).take(6) },
-                            label = { Text(t("6 haneli eşleşme kodu", "6-digit pairing code")) },
+                            label = { Text(t("6 haneli eşleşme kodu","6-digit pairing code")) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(
                             onClick = {
                                 if (selectedBtAddress.isBlank()) {
-                                    toast(t("Bir Bluetooth cihazı seçin.", "Select a Bluetooth device."))
+                                    toast(t("Bir Bluetooth cihazı seçin.","Select a Bluetooth device."))
                                 } else if (pairingCode.length != 6) {
-                                    toast(t("6 haneli eşleşme kodunu girin.", "Enter the 6-digit pairing code."))
+                                    toast(t("6 haneli eşleşme kodunu girin.","Enter the 6-digit pairing code."))
                                 } else {
                                     controller.startReceiverBluetooth(selectedBtName, selectedBtAddress, pairingCode)
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                         ) {
-                            Text(t("Bluetooth ile al (TLS)", "Receive over Bluetooth (TLS)"), fontWeight = FontWeight.Bold)
+                            Text(t("Bluetooth ile al (TLS)","Receive over Bluetooth (TLS)"), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1037,7 +1022,7 @@ private fun Library.PeerReceiverSection() {
 
         if (peers.isNotEmpty()) {
             HorizontalDivider(color = Line)
-            Text(t("Eşleşmiş cihazlar", "Paired devices"), style = Small, color = Gold)
+            Text(t("Eşleşmiş cihazlar","Paired devices"), style = Small, color = Gold)
             peers.forEach { p ->
                 Row(
                     Modifier
@@ -1050,7 +1035,7 @@ private fun Library.PeerReceiverSection() {
                         Text(p.deviceName, style = Body.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             formatShortFingerprint(p.fingerprintHex) +
-                                if (p.revoked) " · " + t("Erişim iptal", "Revoked") else "",
+                                if (p.revoked) " · " + t("Erişim iptal","Revoked") else "",
                             style = Small,
                             color = if (p.revoked) Danger else Meta
                         )
@@ -1062,7 +1047,7 @@ private fun Library.PeerReceiverSection() {
                         }
                     ) {
                         Text(
-                            if (p.revoked) t("İzin ver", "Allow") else t("Geri al", "Revoke"),
+                            if (p.revoked) t("İzin ver","Allow") else t("Geri al","Revoke"),
                             color = if (p.revoked) Gold else Danger
                         )
                     }
@@ -1072,11 +1057,11 @@ private fun Library.PeerReceiverSection() {
 
         if (provenances.isNotEmpty()) {
             HorizontalDivider(color = Line)
-            Text(t("Son alınan kopyalar", "Recent received copies"), style = Small, color = Gold)
+            Text(t("Son alınan kopyalar","Recent received copies"), style = Small, color = Gold)
             provenances.forEach { item ->
                 Text(
                     "${item.folderName} · ${item.senderDevice} · v${item.sourceVersion} · " +
-                        if (item.permission == PeerPermission.READ_ONLY) t("Okuma", "Read-only") else t("Kopyada düzenle", "Edit copy"),
+                        if (item.permission == PeerPermission.READ_ONLY) t("Okuma","Read-only") else t("Kopyada düzenle","Edit copy"),
                     style = Small,
                     color = Meta,
                     maxLines = 1,
@@ -1100,7 +1085,7 @@ private fun PeerChip(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             label,
             style = Small.copy(fontWeight = FontWeight.Bold),
-            color = if (selected) Ink else Paper
+            color = if (selected) OnGold else Paper
         )
     }
 }
@@ -1116,8 +1101,8 @@ private fun Library.PeerConnectingCard(target: String, onCancel: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         CircularProgressIndicator(color = Gold, modifier = Modifier.size(28.dp))
-        Text(t("TLS bağlantısı kuruluyor: ", "Establishing TLS: ") + target, style = Small, color = Paper)
-        TextButton(onClick = onCancel) { Text(t("İptal", "Cancel"), color = Danger) }
+        Text(t("TLS bağlantısı kuruluyor: ","Establishing TLS: ") + target, style = Small, color = Paper)
+        TextButton(onClick = onCancel) { Text(t("İptal","Cancel"), color = Danger) }
     }
 }
 
@@ -1135,45 +1120,45 @@ private fun Library.PeerApprovalCard(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            if (state.isSender) t("Karşılıklı onay · Gönderim", "Mutual approval · Sending")
-            else t("Karşılıklı onay · Kopya alımı", "Mutual approval · Receiving"),
+            if (state.isSender) t("Karşılıklı onay · Gönderim","Mutual approval · Sending")
+            else t("Karşılıklı onay · Kopya alımı","Mutual approval · Receiving"),
             style = Body.copy(fontWeight = FontWeight.Bold),
             color = Gold
         )
-        Text(t("Cihaz: ", "Device: ") + state.remoteDevice, style = Body.copy(fontSize = 14.sp))
-        Text(t("Not: ", "Note: ") + state.offer.titlePreview.ifBlank { t("Başlıksız", "Untitled") }, style = Small, color = Paper)
+        Text(t("Cihaz: ","Device: ") + state.remoteDevice, style = Body.copy(fontSize = 14.sp))
+        Text(t("Not: ","Note: ") + state.offer.titlePreview.ifBlank { t("Başlıksız","Untitled") }, style = Small, color = Paper)
         Text(
-            t("İzin: ", "Permission: ") +
-                if (state.offer.permission == PeerPermission.READ_ONLY) t("Okuma (salt okunur kopya)", "Read-only copy")
-                else t("Kopya üzerinde düzenleme", "Edit on copy"),
+            t("İzin: ","Permission: ") +
+                if (state.offer.permission == PeerPermission.READ_ONLY) t("Okuma (salt okunur kopya)","Read-only copy")
+                else t("Kopya üzerinde düzenleme","Edit on copy"),
             style = Small,
             color = Meta
         )
         Text(
-            "${state.offer.strokeCount} ${t("çizim", "strokes")} · ${state.offer.imageCount} ${t("ek", "attachments")} · ${(state.offer.totalBytes / 1024).coerceAtLeast(1)} KB",
+            "${state.offer.strokeCount} ${t("çizim","strokes")} · ${state.offer.imageCount} ${t("ek","attachments")} · ${(state.offer.totalBytes / 1024).coerceAtLeast(1)} KB",
             style = Small,
             color = Meta
         )
-        Text(t("Doğrulama (SAS): ", "Verify (SAS): ") + state.sasCode, style = Body.copy(fontWeight = FontWeight.Bold), color = Gold)
+        Text(t("Doğrulama (SAS): ","Verify (SAS): ") + state.sasCode, style = Body.copy(fontWeight = FontWeight.Bold), color = Gold)
         Text("TLS: ${state.remoteFingerprintShort}", style = Small, color = Meta)
 
         if (state.localDecided) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CircularProgressIndicator(color = Gold, modifier = Modifier.size(18.dp))
-                Text(t("Karşı cihazın onayı bekleniyor…", "Waiting for peer approval…"), style = Small, color = Meta)
+                Text(t("Karşı cihazın onayı bekleniyor…","Waiting for peer approval…"), style = Small, color = Meta)
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onReject, modifier = Modifier.weight(1f)) {
-                    Text(t("Reddet", "Decline"), color = Danger)
+                    Text(t("Reddet","Decline"), color = Danger)
                 }
                 Button(
                     onClick = onApprove,
                     modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                 ) {
                     Text(
-                        if (state.isSender) t("Onayla ve gönder", "Approve & send") else t("Kabul et", "Accept"),
+                        if (state.isSender) t("Onayla ve gönder","Approve & send") else t("Kabul et","Accept"),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -1192,7 +1177,7 @@ private fun Library.PeerTransferCard(state: PeerState.Transferring, onCancel: ()
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            (if (state.isSender) t("Şifreli gönderiliyor: ", "Sending encrypted: ") else t("Şifreli alınıyor: ", "Receiving encrypted: ")) + state.remoteDevice,
+            (if (state.isSender) t("Şifreli gönderiliyor: ","Sending encrypted: ") else t("Şifreli alınıyor: ","Receiving encrypted: ")) + state.remoteDevice,
             style = Small,
             color = Paper
         )
@@ -1204,7 +1189,7 @@ private fun Library.PeerTransferCard(state: PeerState.Transferring, onCancel: ()
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("${(state.progress * 100).toInt()}%", style = Small, color = Gold)
-            TextButton(onClick = onCancel) { Text(t("İptal", "Cancel"), color = Danger) }
+            TextButton(onClick = onCancel) { Text(t("İptal","Cancel"), color = Danger) }
         }
     }
 }
@@ -1214,9 +1199,9 @@ private fun Library.PeerStatusBanner(state: PeerState) {
     when (state) {
         is PeerState.Completed -> {
             val msg = if (state.isSender) {
-                t("Kopya gönderildi: ", "Copy sent: ") + "${state.noteTitle} → ${state.remoteDevice}"
+                t("Kopya gönderildi: ","Copy sent: ") + "${state.noteTitle} → ${state.remoteDevice}"
             } else {
-                t("Ayrı kopya kaydedildi: ", "Separate copy saved: ") +
+                t("Ayrı kopya kaydedildi: ","Separate copy saved: ") +
                     "${state.noteTitle} (${state.folderName ?: state.remoteDevice})"
             }
             Text(msg, style = Small, color = Gold)

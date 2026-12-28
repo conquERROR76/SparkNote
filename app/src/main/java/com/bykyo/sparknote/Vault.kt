@@ -15,6 +15,9 @@ class SparkApp:Application() {
     override fun onCreate() {
         super.onCreate()
         Vault.app=this
+        Lang.load(this)
+        Themes.load(this)
+        migrateAppMode(this)
     }
 }
 

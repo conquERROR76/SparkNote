@@ -1,7 +1,9 @@
 package com.bykyo.sparknote
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
@@ -14,6 +16,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,43 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
 
-val Ink = Color(0xFF0D0D0F)
-val CardBg = Color(0xFF18181D)
-val Lift = Color(0xFF222229)
-val Line = Color(0xFF2C2C35)
-val Paper = Color(0xFFF5F5F7)
-val Meta = Color(0xFF9A9AA6)
-val Gold = Color(0xFFFFDD00)
-val Danger = Color(0xFFFF453A)
-val Round = RoundedCornerShape(18.dp)
-val Inter = FontFamily(Font(R.font.inter))
-val Heading = TextStyle(fontFamily=Inter,fontSize=25.sp,lineHeight=32.sp,
-    fontWeight=FontWeight.Bold,letterSpacing=(-0.3).sp)
-val Body = TextStyle(fontFamily=Inter,fontSize=16.sp,lineHeight=24.sp)
-val Small = TextStyle(fontFamily=Inter,fontSize=12.sp,fontWeight=FontWeight.Medium)
-
-@Composable fun Library.Theme(content: @Composable () -> Unit) {
-    val colors = darkColorScheme(primary=Gold,onPrimary=Ink,surface=CardBg,
-        onSurface=Paper,background=if(oled) Color.Black else Ink,onBackground=Paper,
-        surfaceContainer=CardBg,surfaceContainerHigh=Lift,onSurfaceVariant=Meta,
-        outlineVariant=Line,error=Danger,secondaryContainer=Lift,onSecondaryContainer=Paper)
-    MaterialTheme(colorScheme=colors, typography=Typography(bodyLarge=Body,
-        bodyMedium=Body.copy(fontSize=14.sp),labelLarge=Body.copy(fontSize=14.sp,fontWeight=FontWeight.Bold),
-        titleLarge=Heading,labelSmall=Small)) {
-        CompositionLocalProvider(LocalContentColor provides Paper) { content() }
-    }
-}
-
 @Composable fun Action(icon: ImageVector, hint: String, tint: Color = Paper, click: () -> Unit) {
     IconButton(onClick=click,modifier=Modifier.size(48.dp)) { Icon(icon,hint,tint=tint) }
-}
-
-@Composable fun Brand() {
-    Row(verticalAlignment=Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.ic_brand),null,Modifier.size(32.dp),Color.Unspecified)
-        Spacer(Modifier.width(8.dp))
-        Text("SparkNote",style=Heading)
-    }
 }
 
 class MainActivity : PenActivity() {
@@ -86,13 +54,22 @@ class MainActivity : PenActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(statusBarStyle=androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        // Must run before the first layout. Older versions otherwise apply the status bar inset twice.
+        enableEdgeToEdge()
         if (savedInstanceState == null) {
             openId = intent.getLongExtra("noteId",0)
             incomingPairUri = extractPairUri(intent)
         }
         val db = Library.get(this)
+        // Before Android 9 the window hands focus to the first text field and opens the keyboard. Let the root take it.
+        if (Build.VERSION.SDK_INT < 28) findViewById<View>(android.R.id.content).isFocusableInTouchMode = true
         setContent {
+            val palette=Themes.current
+            LaunchedEffect(palette) {
+                val bars=androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT,android.graphics.Color.TRANSPARENT) { !palette.light }
+                enableEdgeToEdge(bars,bars)
+                window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(palette.background.toArgb()))
+            }
             db.Theme {
                 db.ProtectedHome(
                     access = access,
@@ -114,6 +91,7 @@ class MainActivity : PenActivity() {
     override fun onResume() {
         super.onResume()
         Library.get(this).pins = Alerts.loadPinned(this).keys.toSet()
+        syncAppMode(this)
     }
 }
 
@@ -143,6 +121,8 @@ class MainActivity : PenActivity() {
     var collapsed by rememberSaveable {mutableStateOf(false)}
     var sorting by rememberSaveable { mutableStateOf(false) }
     val homeScope = rememberCoroutineScope()
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    fun openDrawer() { homeScope.launch { drawer.open() } }
     val homeCtx = LocalContext.current
     val access=(homeCtx as MainActivity).access
     LaunchedEffect(pairUri) {
@@ -230,7 +210,8 @@ class MainActivity : PenActivity() {
     }
     val haptic = LocalHapticFeedback.current
     val notify = notifications()
-    BackHandler(settingsOpen || editor!=null || parent!=0L || query.isNotEmpty() || filter!=0) {
+    BackHandler(drawer.isOpen) { homeScope.launch { drawer.close() } }
+    BackHandler(!drawer.isOpen && (settingsOpen || editor!=null || parent!=0L || query.isNotEmpty() || filter!=0)) {
         when {
             settingsOpen -> settingsOpen=false
             editor!=null -> close()
@@ -239,8 +220,13 @@ class MainActivity : PenActivity() {
             else -> select(0,container?.parent ?: 0)
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
+    ModalNavigationDrawer(
+        drawerState=drawer,
+        gesturesEnabled=drawer.isOpen,
+        drawerContent={ SideMenu(drawer) { activePairUri=null;nearbyOpen=true } }
+    ) { BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         val wide=maxWidth>=600.dp
+        val compact=maxWidth<400.dp
         val tablet=maxWidth>=840.dp
         val expanded=tablet && !collapsed
         if(onboardingOpen) OnboardingOverlay { onboardingOpen=false }
@@ -248,7 +234,7 @@ class MainActivity : PenActivity() {
         else Row(Modifier.fillMaxSize()) {
             if(expanded) {
                 Column(Modifier.width(212.dp).fillMaxHeight().background(CardBg).padding(16.dp)) {
-                    Brand()
+                    BrandButton(Modifier,::openDrawer)
                     Spacer(Modifier.height(28.dp))
                     labels.forEachIndexed { i,s ->
                         Text(s,Modifier.fillMaxWidth().clip(CircleShape).background(if(filter==i && parent==0L) Lift else Color.Transparent)
@@ -266,16 +252,16 @@ class MainActivity : PenActivity() {
                     } }
                 }
             }
-            if(wide || editor==null) Box((if(wide) Modifier.width(if(expanded) 316.dp else 280.dp) else Modifier.weight(1f)).fillMaxHeight().padding(horizontal=16.dp)) {
+            if(wide || editor==null) Box((if(wide) Modifier.width(if(expanded) 316.dp else 320.dp) else Modifier.weight(1f)).fillMaxHeight().padding(horizontal=16.dp)) {
                 Column {
                     Row(Modifier.height(68.dp).fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                         if(tablet) Action(Icons.Rounded.Menu,t("Yan panel","Sidebar")) {collapsed=!collapsed}
-                        if(!expanded && !wide) Brand() else Text(t("Notlar","Notes"),style=Heading)
-                        Spacer(Modifier.weight(1f))
-                        BadgedBox(badge={ if(inbox.isNotEmpty()) Badge(containerColor=Gold,contentColor=Ink) { Text(inbox.size.toString()) } }) {
+                        if(!expanded) BrandButton(Modifier.weight(1f),::openDrawer) else Text(t("Notlar","Notes"),Modifier.weight(1f),style=Heading,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        MissingPermissions()
+                        BadgedBox(badge={ if(inbox.isNotEmpty()) Badge(containerColor=Gold,contentColor=OnGold) { Text(inbox.size.toString(), style = Small.copy(fontSize = 11.sp, lineHeight = 14.sp)) } }) {
                             Action(Icons.Rounded.Inbox,labels[1]) { select(1) }
                         }
-                        Action(Icons.Rounded.WifiTethering,t("Yakındaki Cihazlar","Nearby Devices"),Gold) {
+                        if(!compact && !wide) Action(Icons.Rounded.WifiTethering,t("Yakındaki Cihazlar","Nearby Devices"),Gold) {
                             activePairUri=null; nearbyOpen=true
                         }
                         Action(Icons.Rounded.Settings,t("Ayarlar","Settings")) { settingsOpen=true }
@@ -290,12 +276,12 @@ class MainActivity : PenActivity() {
                         labels.forEachIndexed { i,s ->
                             Box(Modifier.height(48.dp).clip(CircleShape).clickable { select(i) },contentAlignment=Alignment.Center) {
                                 Text(s,Modifier.background(if(i==filter) Gold else Lift,CircleShape).padding(horizontal=16.dp,vertical=9.dp),
-                                    color=if(i==filter) Ink else Paper,style=MaterialTheme.typography.labelLarge)
+                                    color=if(i==filter) OnGold else Paper,style=MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
                     Row(Modifier.heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically) {
-                        if(container!=null) Action(Icons.Rounded.ArrowBack,t("Geri","Back")) { select(0,container.parent) }
+                        if(container!=null) Action(Icons.AutoMirrored.Rounded.ArrowBack,t("Geri","Back")) { select(0,container.parent) }
                         Text(if(query.isNotEmpty()) t("Sonuçlar","Results") else container?.title ?: if(filter==0) t("Notlarım","My notes") else labels[filter],
                             Modifier.weight(1f),style=Heading.copy(fontSize=21.sp),maxLines=1,overflow=TextOverflow.Ellipsis)
                         if(filter==1 && visible.isNotEmpty()) TextButton({sorting=!sorting}) { Text(if(sorting) t("Bitir","Done") else t("Hızlı ayıkla","Triage")) }
@@ -328,7 +314,7 @@ class MainActivity : PenActivity() {
                     Box(Modifier.size(64.dp).clip(CircleShape).background(Gold).combinedClickable(
                         onLongClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);menu=true},
                         onClick={create()}),contentAlignment=Alignment.Center) {
-                        Icon(Icons.Rounded.Add,t("Yeni not","New note"),Modifier.size(34.dp),Ink)
+                        Icon(Icons.Rounded.Add,t("Yeni not","New note"),Modifier.size(34.dp),OnGold)
                     }
                     DropdownMenu(menu,{menu=false}) {
                         DropdownMenuItem({Text(t("Yeni sayfa","New page"))},{create()})
@@ -348,7 +334,7 @@ class MainActivity : PenActivity() {
             }
             else if(wide) Box(Modifier.weight(1f)) { Empty(0,false,active.isNotEmpty()) }
         }
-    }
+    } }
     newKind?.let { k ->
         var name by remember { mutableStateOf("") }
         AlertDialog({newKind=null},title={Text(kindLabel(k))},text={
@@ -373,7 +359,7 @@ class MainActivity : PenActivity() {
                             val loaded = full(n.id) ?: n
                             sharePeerNote = loaded
                         }
-                    }) { Text(t("İzinli kopya paylaş (Wi-Fi / BT)", "Share authorized copy (Wi-Fi / BT)"), color = Gold) }
+                    }) { Text(t("İzinli kopya paylaş (Wi-Fi / BT)","Share authorized copy (Wi-Fi / BT)"), color = Gold) }
                     TextButton({
                         more=null
                         homeScope.launch {
@@ -387,23 +373,23 @@ class MainActivity : PenActivity() {
                                 putExtra(Intent.EXTRA_SUBJECT, label(loaded))
                                 putExtra(Intent.EXTRA_TEXT, text)
                             }
-                            runCatching { homeCtx.startActivity(Intent.createChooser(shareIntent, t("Notu paylaş", "Share note"))) }
+                            runCatching { homeCtx.startActivity(Intent.createChooser(shareIntent, t("Notu paylaş","Share note"))) }
                         }
-                    }) { Text(t("Paylaş (Sistem)", "Share (System)")) }
+                    }) { Text(t("Paylaş (Sistem)","Share (System)")) }
                     TextButton({
                         more=null
                         homeScope.launch {
                             scheduleNote = full(n.id) ?: n
                         }
-                    }) { Text(t("Alarm / Google Takvim ekle", "Add Alarm / Google Calendar")) }
+                    }) { Text(t("Alarm / Google Takvim ekle","Add Alarm / Google Calendar")) }
                     TextButton({
                         more=null
                         homeScope.launch {
                             val loaded = full(n.id) ?: n
-                            save(loaded.copy(id = Note().id, title = "${label(loaded)} (${t("Kopya", "Copy")})", modified = System.currentTimeMillis()))
-                            toast(t("Not çoğaltıldı", "Note duplicated"))
+                            save(loaded.copy(id = Note().id, title = "${label(loaded)} (${t("kopya","copy")})", modified = System.currentTimeMillis()))
+                            toast(t("Not çoğaltıldı","Note duplicated"))
                         }
-                    }) { Text(t("Çoğalt", "Duplicate")) }
+                    }) { Text(t("Çoğalt","Duplicate")) }
                     TextButton({notify {pin(n)};more=null}) {Text(pinLabel(n))}
                 }
                 TextButton({move=n;more=null}) {Text(t("Taşı","Move"))}

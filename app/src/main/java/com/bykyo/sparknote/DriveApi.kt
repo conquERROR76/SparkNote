@@ -1,4 +1,4 @@
-﻿package com.bykyo.sparknote
+package com.bykyo.sparknote
 
 import org.json.JSONArray
 import org.json.JSONObject

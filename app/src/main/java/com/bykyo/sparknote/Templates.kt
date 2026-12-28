@@ -84,13 +84,13 @@ data class NoteTemplate(
 
 object TemplateGallery {
     fun all(en: Boolean, now: LocalDateTime = LocalDateTime.now()): List<NoteTemplate> {
-        val locale = if (en) Locale.ENGLISH else Locale.forLanguageTag("tr-TR")
+        val locale = appLocale(en)
         val dateStr = now.format(DateTimeFormatter.ofPattern("dd MMMM yyyy, EEEE", locale))
         val shortDate = now.format(DateTimeFormatter.ofPattern("dd.MM.yyyy", locale))
         val timeStr = now.format(DateTimeFormatter.ofPattern("HH:mm", locale))
 
         return if (en) {
-            listOf(
+            localizedTemplates(dateStr, shortDate, timeStr, listOf(
                 NoteTemplate(
                     id = "agenda",
                     name = "Daily Agenda",
@@ -331,7 +331,7 @@ object TemplateGallery {
                         #reading
                     """.trimIndent()
                 )
-            )
+            ))
         } else {
             listOf(
                 NoteTemplate(
@@ -640,7 +640,7 @@ internal fun Library.QuickTemplateStrip(
                     .border(1.dp, Line, CircleShape)
                     .clickable {
                         change(TemplateGallery.applyTemplate(draft, tpl, TemplateApplyMode.REPLACE))
-                        toast(t("${tpl.name} uygulandı", "${tpl.name} applied"))
+                        toast(t("{0} uygulandı","{0} applied", tpl.name))
                     }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -661,7 +661,7 @@ internal fun Library.QuickTemplateStrip(
         ) {
             Icon(Icons.Rounded.DashboardCustomize, null, tint = Gold, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(5.dp))
-            Text(t("Tüm şablonlar", "All templates"), style = Small.copy(fontWeight = FontWeight.Bold), color = Gold)
+            Text(t("Tüm şablonlar","All templates"), style = Small.copy(fontWeight = FontWeight.Bold), color = Gold)
         }
     }
 }
@@ -675,7 +675,7 @@ fun Library.TemplateControls(
     var open by remember { mutableStateOf(false) }
     Action(
         icon = Icons.Rounded.DashboardCustomize,
-        hint = t("Şablon galerisi", "Template gallery"),
+        hint = t("Şablon galerisi","Template gallery"),
         tint = Paper
     ) {
         open = true
@@ -689,11 +689,11 @@ fun Library.TemplateControls(
                 if (mode == TemplateApplyMode.NEW_NOTE && onCreateNote != null) {
                     val created = TemplateGallery.applyTemplate(draft, template, TemplateApplyMode.NEW_NOTE)
                     save(created)
-                    toast(t("Yeni şablon notu oluşturuldu", "Created note from template"))
+                    toast(t("Yeni şablon notu oluşturuldu","Created note from template"))
                     onCreateNote(created)
                 } else {
                     change(TemplateGallery.applyTemplate(draft, template, mode))
-                    toast(t("${template.name} uygulandı", "${template.name} applied"))
+                    toast(t("{0} uygulandı","{0} applied", template.name))
                 }
             },
             onDismiss = { open = false }
@@ -717,11 +717,11 @@ fun Library.TemplateGalleryDialog(
     }
 
     fun categoryLabel(c: TemplateCategory): String = when (c) {
-        TemplateCategory.ALL -> t("Tümü", "All")
-        TemplateCategory.PLANNING -> t("Planlama", "Planning")
-        TemplateCategory.STUDY -> t("Eğitim", "Study")
-        TemplateCategory.WORK -> t("İş", "Work")
-        TemplateCategory.PERSONAL -> t("Kişisel", "Personal")
+        TemplateCategory.ALL -> t("Tümü","All")
+        TemplateCategory.PLANNING -> t("Planlama","Planning")
+        TemplateCategory.STUDY -> t("Eğitim","Study")
+        TemplateCategory.WORK -> t("İş","Work")
+        TemplateCategory.PERSONAL -> t("Kişisel","Personal")
     }
 
     Dialog(
@@ -748,22 +748,19 @@ fun Library.TemplateGalleryDialog(
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            t("Şablon Galerisi", "Template Gallery"),
+                            t("Şablon Galerisi","Template Gallery"),
                             style = Heading.copy(fontSize = 18.sp, lineHeight = 22.sp),
                             color = Paper
                         )
                         Text(
-                            t(
-                                "Ajanda, ders programı, toplantı, Cornell ve daha fazlası",
-                                "Agenda, timetable, meeting, Cornell and more"
-                            ),
+                            t("Ajanda, ders programı, toplantı, Cornell ve daha fazlası","Agenda, timetable, meeting, Cornell and more"),
                             style = Small,
                             color = Meta,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                    Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -784,7 +781,7 @@ fun Library.TemplateGalleryDialog(
                                 Text(
                                     categoryLabel(cat),
                                     style = Small.copy(fontWeight = FontWeight.Bold),
-                                    color = if (category == cat) Ink else Paper
+                                    color = if (category == cat) OnGold else Paper
                                 )
                             }
                         }
@@ -848,7 +845,7 @@ fun Library.TemplateGalleryDialog(
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(onClick = { selected = null }) {
-                            Text(t("← Tüm şablonlar", "← All templates"), color = Gold)
+                            Text(t("← Tüm şablonlar","← All templates"), color = Gold)
                         }
                     }
 
@@ -878,18 +875,18 @@ fun Library.TemplateGalleryDialog(
                             onClick = { onApply(tpl, TemplateApplyMode.REPLACE) },
                             modifier = Modifier.fillMaxWidth().height(46.dp),
                             shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                         ) {
-                            Text(t("Şablonu Uygula", "Apply Template"), fontWeight = FontWeight.Bold)
+                            Text(t("Şablonu Uygula","Apply Template"), fontWeight = FontWeight.Bold)
                         }
                     } else {
                         Button(
                             onClick = { onApply(tpl, TemplateApplyMode.APPEND) },
                             modifier = Modifier.fillMaxWidth().height(44.dp),
                             shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                         ) {
-                            Text(t("Notun Sonuna Ekle", "Append to Note"), fontWeight = FontWeight.Bold)
+                            Text(t("Notun Sonuna Ekle","Append to Note"), fontWeight = FontWeight.Bold)
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(
@@ -901,7 +898,7 @@ fun Library.TemplateGalleryDialog(
                                 modifier = Modifier.weight(1f).height(42.dp),
                                 shape = CircleShape
                             ) {
-                                Text(t("Üzerine Yaz", "Replace"), color = Paper, maxLines = 1)
+                                Text(t("Üzerine Yaz","Replace"), color = Paper, maxLines = 1)
                             }
                             if (allowNewNote) {
                                 OutlinedButton(
@@ -911,7 +908,7 @@ fun Library.TemplateGalleryDialog(
                                 ) {
                                     Icon(Icons.Rounded.NoteAdd, null, tint = Gold, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text(t("Yeni Not", "New Note"), color = Gold, maxLines = 1)
+                                    Text(t("Yeni Not","New Note"), color = Gold, maxLines = 1)
                                 }
                             }
                         }
@@ -922,7 +919,7 @@ fun Library.TemplateGalleryDialog(
                 HorizontalDivider(color = Line)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) {
-                        Text(t("Kapat", "Close"), color = Paper)
+                        Text(t("Kapat","Close"), color = Paper)
                     }
                 }
             }

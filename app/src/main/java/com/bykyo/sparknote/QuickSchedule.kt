@@ -55,7 +55,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun Library.ScheduleControls(note: Note) {
     var open by remember { mutableStateOf(false) }
-    Action(Icons.Rounded.AlarmAdd, t("Alarm veya Takvim", "Alarm or Calendar"), Paper) {
+    Action(Icons.Rounded.AlarmAdd, t("Alarm veya Takvim","Alarm or Calendar"), Paper) {
         open = true
     }
     if (open) {
@@ -83,11 +83,11 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
         }
         runCatching { ctx.startActivity(intent) }
             .onSuccess {
-                toast(t("Saat uygulaması açıldı", "Clock app opened"))
+                toast(t("Saat uygulaması açıldı","Clock app opened"))
                 onDismiss()
             }
             .onFailure {
-                toast(t("Sistem alarm uygulaması bulunamadı", "System clock app unavailable"))
+                toast(t("Sistem alarm uygulaması bulunamadı","System clock app unavailable"))
             }
     }
 
@@ -116,11 +116,11 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
         }
         runCatching { ctx.startActivity(intent) }
             .onSuccess {
-                toast(t("Takvim açıldı", "Calendar opened"))
+                toast(t("Takvim açıldı","Calendar opened"))
                 onDismiss()
             }
             .onFailure {
-                toast(t("Takvim uygulaması bulunamadı", "Calendar app unavailable"))
+                toast(t("Takvim uygulaması bulunamadı","Calendar app unavailable"))
             }
     }
 
@@ -144,17 +144,17 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    t("Alarm & Takvim", "Alarm & Calendar"),
+                    t("Alarm & Takvim","Alarm & Calendar"),
                     style = Heading.copy(fontSize = 18.sp),
                     modifier = Modifier.weight(1f)
                 )
-                Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    t("Sistem Alarmı", "System Alarm"),
-                    t("Google Takvim", "Google Calendar")
+                    t("Sistem Alarmı","System Alarm"),
+                    t("Google Takvim","Google Calendar")
                 ).forEachIndexed { idx, label ->
                     Box(
                         Modifier
@@ -168,7 +168,7 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                         Text(
                             label,
                             style = Small.copy(fontWeight = FontWeight.Bold),
-                            color = if (tab == idx) Ink else Paper
+                            color = if (tab == idx) OnGold else Paper
                         )
                     }
                 }
@@ -177,7 +177,7 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
             OutlinedTextField(
                 value = titleText,
                 onValueChange = { titleText = it.take(100) },
-                label = { Text(if (tab == 0) t("Alarm etiketi", "Alarm label") else t("Etkinlik / Görev başlığı", "Event / Task title")) },
+                label = { Text(if (tab == 0) t("Alarm etiketi","Alarm label") else t("Etkinlik / Görev başlığı","Event / Task title")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -190,9 +190,9 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                 ) {
                     val base = LocalDateTime.now()
                     val presets = listOf(
-                        t("+15 dk", "+15 min") to base.plusMinutes(15),
-                        t("+30 dk", "+30 min") to base.plusMinutes(30),
-                        t("+1 saat", "+1 hour") to base.plusHours(1),
+                        t("+15 dk","+15 min") to base.plusMinutes(15),
+                        t("+30 dk","+30 min") to base.plusMinutes(30),
+                        t("+1 saat","+1 hour") to base.plusHours(1),
                         "09:00" to base.withHour(9).withMinute(0),
                         "20:00" to base.withHour(20).withMinute(0)
                     )
@@ -223,7 +223,7 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(t("Saat", "Hour"), style = Small, color = Meta)
+                        Text(t("Saat","Hour"), style = Small, color = Meta)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton({ alarmHour = (alarmHour + 23) % 24 }) {
                                 Icon(Icons.Rounded.Remove, null, tint = Paper)
@@ -236,7 +236,7 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                     }
                     Text(":", style = Heading.copy(fontSize = 26.sp), color = Meta)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(t("Dakika", "Minute"), style = Small, color = Meta)
+                        Text(t("Dakika","Minute"), style = Small, color = Meta)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton({ alarmMinute = (alarmMinute + 55) % 60 }) {
                                 Icon(Icons.Rounded.Remove, null, tint = Paper)
@@ -253,12 +253,12 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                     onClick = { launchAlarm(alarmHour, alarmMinute, titleText) },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                 ) {
                     Icon(Icons.Rounded.AlarmAdd, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        t("Sisteme Alarm Kur (%02d:%02d)", "Set System Alarm (%02d:%02d)").format(alarmHour, alarmMinute),
+                        t("Sisteme Alarm Kur (%02d:%02d)","Set System Alarm (%02d:%02d)").format(alarmHour, alarmMinute),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -266,16 +266,16 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                 OutlinedTextField(
                     value = descText,
                     onValueChange = { descText = it.take(1000) },
-                    label = { Text(t("Açıklama (isteğe bağlı)", "Description (optional)")) },
+                    label = { Text(t("Açıklama (isteğe bağlı)","Description (optional)")) },
                     maxLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 val calLabels = listOf(
-                    t("1 saat sonra", "In 1 hour"),
-                    t("Bu akşam 20:00", "Tonight 20:00"),
-                    t("Yarın 09:00", "Tomorrow 09:00"),
-                    t("Yarın 14:00", "Tomorrow 14:00")
+                    t("1 saat sonra","In 1 hour"),
+                    t("Bu akşam 20:00","Tonight 20:00"),
+                    t("Yarın 09:00","Tomorrow 09:00"),
+                    t("Yarın 14:00","Tomorrow 14:00")
                 )
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
@@ -289,14 +289,14 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                                 .clickable { calPreset = i }
                                 .padding(horizontal = 12.dp, vertical = 7.dp)
                         ) {
-                            Text(label, style = Small, color = if (calPreset == i) Ink else Paper)
+                            Text(label, style = Small, color = if (calPreset == i) OnGold else Paper)
                         }
                     }
                 }
 
                 val selectedStart = remember(calPreset) { calendarStartTime(calPreset) }
                 Text(
-                    t("Seçili zaman: ", "Selected time: ") +
+                    t("Seçili zaman: ","Selected time: ") +
                         selectedStart.format(DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm")),
                     style = Small,
                     color = Meta
@@ -306,12 +306,12 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                     onClick = { launchCalendar(selectedStart, titleText, descText) },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                 ) {
                     Icon(Icons.Rounded.CalendarMonth, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        t("Google Takvim'e Ekle", "Add to Google Calendar"),
+                        t("Google Takvim'e Ekle","Add to Google Calendar"),
                         fontWeight = FontWeight.Bold
                     )
                 }

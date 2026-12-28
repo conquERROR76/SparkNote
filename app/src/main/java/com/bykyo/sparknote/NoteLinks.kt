@@ -62,7 +62,7 @@ object NoteLinks {
     private val openBracketRegex = Regex("""\[\[([^\]\n]*)$""")
 
     private fun localeFor(en: Boolean): Locale =
-        if (en) Locale.ENGLISH else Locale.forLanguageTag("tr-TR")
+        appLocale(en)
 
     fun normalizeTitle(title: String, en: Boolean): String =
         title.trim().replace(Regex("""\s+"""), " ").lowercase(localeFor(en))
@@ -205,9 +205,9 @@ internal fun Library.NoteLinkAutocompleteBar(
             Spacer(Modifier.width(6.dp))
             Text(
                 text = if (trimmedQuery.isEmpty()) {
-                    t("Not bağlantısı ekle [[...]]", "Insert note link [[...]]")
+                    t("Not bağlantısı ekle [[...]]","Insert note link [[...]]")
                 } else {
-                    t("Bağlantı önerileri: \"$trimmedQuery\"", "Link suggestions: \"$trimmedQuery\"")
+                    t("Bağlantı önerileri: \"{0}\"","Link suggestions: \"{0}\"", trimmedQuery)
                 },
                 style = Small.copy(fontWeight = FontWeight.Bold),
                 color = Gold,
@@ -259,7 +259,7 @@ internal fun Library.NoteLinkAutocompleteBar(
                     Icon(Icons.Rounded.Add, null, tint = Gold, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = t("Oluştur: $trimmedQuery", "Create: $trimmedQuery"),
+                        text = t("Oluştur: {0}","Create: {0}", trimmedQuery),
                         style = Small.copy(fontWeight = FontWeight.Bold),
                         color = Gold,
                         maxLines = 1
@@ -268,7 +268,7 @@ internal fun Library.NoteLinkAutocompleteBar(
             }
             if (suggestions.isEmpty() && trimmedQuery.isEmpty()) {
                 Text(
-                    text = t("Başlıklı başka not yok. Başlık yazıp oluşturabilirsin.", "No other titled notes. Type a title to create."),
+                    text = t("Başlıklı başka not yok. Başlık yazıp oluşturabilirsin.","No other titled notes. Type a title to create."),
                     style = Small,
                     color = Meta
                 )
@@ -367,7 +367,7 @@ internal fun Library.NoteLinksStrip(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = t("← ${label(source)}", "← ${label(source)}"),
+                        text = t("← {0}","← {0}", label(source)),
                         style = Small,
                         color = Gold,
                         maxLines = 1,
@@ -392,7 +392,7 @@ fun Library.NoteLinkControls(
     val count = remember(draft.body) { NoteLinks.extractLinkTitles(draft.body).size }
     Action(
         icon = Icons.Rounded.AddLink,
-        hint = t("Not bağlantıları [[...]]", "Note links [[...]]"),
+        hint = t("Not bağlantıları [[...]]","Note links [[...]]"),
         tint = if (count > 0) Gold else Paper
     ) {
         open = true
@@ -475,29 +475,26 @@ private fun Library.NoteLinksDialog(
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            t("Not Bağlantıları [[başlık]]", "Note Links [[title]]"),
+                            t("Not Bağlantıları [[başlık]]","Note Links [[title]]"),
                             style = Heading.copy(fontSize = 18.sp, lineHeight = 22.sp),
                             color = Paper
                         )
                         Text(
-                            t(
-                                "${outgoing.size} giden  ·  ${backlinks.size} geri bağlantı",
-                                "${outgoing.size} outgoing  ·  ${backlinks.size} backlinks"
-                            ),
+                            t("{0} giden  ·  {1} geri bağlantı","{0} outgoing  ·  {1} backlinks", outgoing.size, backlinks.size),
                             style = Small,
                             color = Meta
                         )
                     }
-                    Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                    Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
                 }
 
                 Spacer(Modifier.height(12.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val tabs = listOf(
-                        t("Bağlantı Ekle", "Insert Link"),
-                        t("Giden (${outgoing.size})", "Outgoing (${outgoing.size})"),
-                        t("Geri (${backlinks.size})", "Backlinks (${backlinks.size})")
+                        t("Bağlantı Ekle","Insert Link"),
+                        t("Giden ({0})","Outgoing ({0})", outgoing.size),
+                        t("Geri ({0})","Backlinks ({0})", backlinks.size)
                     )
                     tabs.forEachIndexed { idx, label ->
                         Box(
@@ -512,7 +509,7 @@ private fun Library.NoteLinksDialog(
                             Text(
                                 label,
                                 style = Small.copy(fontWeight = FontWeight.Bold),
-                                color = if (tab == idx) Ink else Paper,
+                                color = if (tab == idx) OnGold else Paper,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -529,7 +526,7 @@ private fun Library.NoteLinksDialog(
                             onValueChange = { search = it },
                             singleLine = true,
                             leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Meta) },
-                            label = { Text(t("Not ara veya yeni başlık yaz", "Search note or type new title")) },
+                            label = { Text(t("Not ara veya yeni başlık yaz","Search note or type new title")) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(8.dp))
@@ -553,7 +550,7 @@ private fun Library.NoteLinksDialog(
                                             .border(1.dp, Gold.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
                                             .clickable {
                                                 change(draft.copy(body = NoteLinks.appendLink(draft.body, trimmed)))
-                                                toast(t("[[$trimmed]] eklendi", "Inserted [[$trimmed]]"))
+                                                toast(t("[[{0}]] eklendi","Inserted [[{0}]]", trimmed))
                                                 onDismiss()
                                             }
                                             .padding(12.dp),
@@ -568,7 +565,7 @@ private fun Library.NoteLinksDialog(
                                                 color = Gold
                                             )
                                             Text(
-                                                t("Bağlantı olarak ekle (tıklanınca not oluşturulur)", "Insert link (note created on tap)"),
+                                                t("Bağlantı olarak ekle (tıklanınca not oluşturulur)","Insert link (note created on tap)"),
                                                 style = Small,
                                                 color = Meta
                                             )
@@ -579,10 +576,7 @@ private fun Library.NoteLinksDialog(
                             if (suggestions.isEmpty() && trimmed.isEmpty()) {
                                 item {
                                     Text(
-                                        t(
-                                            "Henüz başlıklı başka not yok. Yukarıya başlık yazıp [[bağlantı]] ekleyebilir veya editörde [[ yazabilirsin.",
-                                            "No other titled notes yet. Type a title above or type [[ in the editor."
-                                        ),
+                                        t("Henüz başlıklı başka not yok. Yukarıya başlık yazıp [[bağlantı]] ekleyebilir veya editörde [[ yazabilirsin.","No other titled notes yet. Type a title above or type [[ in the editor."),
                                         style = Body.copy(fontSize = 13.sp),
                                         color = Meta,
                                         modifier = Modifier.padding(vertical = 16.dp)
@@ -597,7 +591,7 @@ private fun Library.NoteLinksDialog(
                                         .background(Lift)
                                         .clickable(enabled = !readOnly) {
                                             change(draft.copy(body = NoteLinks.appendLink(draft.body, target.title)))
-                                            toast(t("[[${target.title}]] eklendi", "Inserted [[${target.title}]]"))
+                                            toast(t("[[{0}]] eklendi","Inserted [[{0}]]", target.title))
                                             onDismiss()
                                         }
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -631,10 +625,7 @@ private fun Library.NoteLinksDialog(
                     1 -> {
                         if (outgoing.isEmpty()) {
                             Text(
-                                t(
-                                    "Bu notta henüz [[başlık]] bağlantısı yok. Editörde [[ yazarak anında ekleyebilirsin.",
-                                    "No [[title]] links in this note yet. Type [[ in the editor to insert quickly."
-                                ),
+                                t("Bu notta henüz [[başlık]] bağlantısı yok. Editörde [[ yazarak anında ekleyebilirsin.","No [[title]] links in this note yet. Type [[ in the editor to insert quickly."),
                                 style = Body.copy(fontSize = 13.sp),
                                 color = Meta,
                                 modifier = Modifier.padding(vertical = 20.dp)
@@ -674,9 +665,9 @@ private fun Library.NoteLinksDialog(
                                             )
                                             Text(
                                                 if (link.target != null) {
-                                                    link.target.body.replace("\n", " ").ifBlank { t("Notu aç", "Open note") }
+                                                    link.target.body.replace("\n", " ").ifBlank { t("Notu aç","Open note") }
                                                 } else {
-                                                    t("Not henüz yok · Dokunarak oluştur ve aç", "Note does not exist · Tap to create & open")
+                                                    t("Not henüz yok · Dokunarak oluştur ve aç","Note does not exist · Tap to create & open")
                                                 },
                                                 style = Small,
                                                 color = Meta,
@@ -693,20 +684,14 @@ private fun Library.NoteLinksDialog(
                     else -> {
                         if (draft.title.isBlank()) {
                             Text(
-                                t(
-                                    "Geri bağlantıları görmek için bu nota bir başlık ver.",
-                                    "Give this note a title to see backlinks."
-                                ),
+                                t("Geri bağlantıları görmek için bu nota bir başlık ver.","Give this note a title to see backlinks."),
                                 style = Body.copy(fontSize = 13.sp),
                                 color = Meta,
                                 modifier = Modifier.padding(vertical = 20.dp)
                             )
                         } else if (backlinks.isEmpty()) {
                             Text(
-                                t(
-                                    "Diğer notlardan [[${draft.title.trim()}]] bağlantısı bulunamadı.",
-                                    "No other notes link to [[${draft.title.trim()}]] yet."
-                                ),
+                                t("Diğer notlardan [[{0}]] bağlantısı bulunamadı.","No other notes link to [[{0}]] yet.", draft.title.trim()),
                                 style = Body.copy(fontSize = 13.sp),
                                 color = Meta,
                                 modifier = Modifier.padding(vertical = 20.dp)
@@ -763,7 +748,7 @@ private fun Library.NoteLinksDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text(t("Kapat", "Close"), color = Paper)
+                        Text(t("Kapat","Close"), color = Paper)
                     }
                 }
             }

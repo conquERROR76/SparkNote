@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,6 +36,7 @@ import kotlinx.coroutines.*
 
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.*
@@ -137,7 +139,7 @@ fun Library.toast(s:String) = Toast.makeText(context,s,Toast.LENGTH_SHORT).show(
         Text(label(n),style=Heading,maxLines=2)
         Text(n.body,Modifier.padding(vertical=16.dp),maxLines=6,overflow=TextOverflow.Ellipsis)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-            Action(Icons.Rounded.DeleteOutline,t("Çöpe taşı","Trash"),click=trash)
+            Action(Icons.Rounded.DeleteOutline,t("Çöpe taşı","Move to trash"),click=trash)
             Action(Icons.Rounded.DriveFileMove,t("Taşı","Move"),click=move)
             Action(Icons.Rounded.PushPin,t("Sabitle","Pin"),Gold,pin)
         }
@@ -146,15 +148,12 @@ fun Library.toast(s:String) = Toast.makeText(context,s,Toast.LENGTH_SHORT).show(
 
 @Composable fun Library.Settings(back:()->Unit, openOnboarding:()->Unit={}) {
     val ctx=LocalContext.current
-    var active by remember { mutableStateOf(false) }
-    DisposableEffect(ctx) {
-        val owner=ctx as ComponentActivity
-        val observer=androidx.lifecycle.LifecycleEventObserver { _,e ->
-            if(e==androidx.lifecycle.Lifecycle.Event.ON_RESUME) active=AssistantSessionBridge.isDefaultAssistant(ctx)
-        }
-        owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer) }
-    }
+    val tick=rememberResumeTick()
+    var mode by remember { mutableStateOf(appMode(ctx)) }
+    var guide by remember { mutableStateOf<List<GuideTopic>?>(null) }
+    var penOn by remember { mutableStateOf(flag("penOn")) }
+    val request=rememberNeedRequester { tick.intValue++ }
+    val assistant=remember(tick.intValue) { AssistantSessionBridge.isDefaultAssistant(ctx) }
     fun launch(intent: Intent) {
         runCatching {ctx.startActivity(intent)}.onFailure {toast(t("Açılamadı","Could not open"))}
     }
@@ -173,30 +172,45 @@ fun Library.toast(s:String) = Toast.makeText(context,s,Toast.LENGTH_SHORT).show(
     Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter) {
         Column(Modifier.widthIn(max=720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Action(Icons.Rounded.ArrowBack,t("Geri","Back"),click=back)
+                Action(Icons.AutoMirrored.Rounded.ArrowBack,t("Geri","Back"),click=back)
                 Text(t("Ayarlar","Settings"),style=Heading)
             }
             Row(Modifier.fillMaxWidth().background(Lift,Round).padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
-                Brand();Spacer(Modifier.weight(1f));Text("bykyo  ·  0.0.5",color=Meta,style=Small)
+                Brand();Spacer(Modifier.weight(1f));Text("bykyo  ·  ${BuildConfig.VERSION_NAME}",color=Meta,style=Small)
             }
-            group(t("Hesap ve veriler","Account & data")) { DriveSettings();DataSettings() }
-            group(t("Asistan ve hızlı yakalama","Assistant & quick capture")) {
-                TextButton(openOnboarding) {
-                    Text(t("İlk kurulum rehberini aç ⚡","Open setup checklist ⚡"), color = Gold)
-                }
-                TextButton({launch(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))}) {
-                    Text(if(active) t("Varsayılan asistan ✓","Default assistant ✓") else t("Varsayılan asistanı seç","Choose default assistant"))
-                }
+            group(t("SparkNote nasıl açılsın?","How should SparkNote open?")) {
+                Spacer(Modifier.height(10.dp))
+                ModePicker(mode) { mode=it;setAppMode(ctx,it) }
+                if(assistant && mode!=AppMode.KAVSAK) Text(
+                    t("Telefonunun asistanı hâlâ SparkNote. Güç tuşu AI asistanını açsın istiyorsan Android'in asistan ayarından onu yeniden seç.",
+                        "SparkNote is still your phone's assistant. To have the power button open your AI, choose that app again in Android's assistant setting."),
+                    Modifier.padding(top=10.dp),style=Small.copy(lineHeight=17.sp),color=Warning.takeUnless { Themes.current.light } ?: Danger)
+                if(assistant && mode!=AppMode.KAVSAK) TextButton({request(Need.ASSISTANT)}) {Text(t("Asistan ayarını aç","Open assistant setting"))}
+                ModeOptions(mode)
+                needsFor(mode).filter { it in listOf(Need.ASSISTANT,Need.OVERLAY,Need.USAGE,Need.BATTERY) || mode==AppMode.NOTICE && it==Need.NOTIFICATIONS }
+                    .filterNot { need -> remember(tick.intValue,need) { isNeedMet(ctx,need) } }.forEach { need ->
+                        Spacer(Modifier.height(10.dp))
+                        NeedCard(need,false,true,{guide=need.guide}) {request(need)}
+                    }
+                TextButton(openOnboarding) {Text(t("Tüm izinleri gör","See all permissions"))}
+            }
+            group(t("Yedek ve kasa","Backup & vault")) { Spacer(Modifier.height(8.dp));DataSettings() }
+            group(t("Hızlı yakalama","Quick capture")) {
                 toggleRow("auto",t("Otomatik ekran görüntüsü ekle","Attach screenshots automatically"))
                 toggleRow("source",t("Bağlam etiketi","Context label"))
                 CaptureRouting()
                 toggleRow("blind",t("Kilit ekranında kör yakalama","Blind capture on lock screen"))
                 Text(t("Kilitliyken yalnızca yeni metin yazabilirsin.","Only new text can be entered while locked."),style=Small,color=Meta)
-                TextButton({launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+ctx.packageName)))}) { Text(t("Pil ve uygulama ayarları","Battery & app settings")) }
             }
             group(t("Kalem ve tuval","Pen & canvas")) {
-                toggleRow("penOnly",t("Yalnız kalemle çiz","Draw only with stylus"))
-                StylusSettings()
+                Row(Modifier.fillMaxWidth().heightIn(min=58.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Text(t("Bu cihazda kalem kullanıyorum","I use a stylus on this device"),Modifier.weight(1f))
+                    Switch(penOn,{penOn=it;toggle("penOn",it)})
+                }
+                if(penOn) {
+                    toggleRow("penOnly",t("Yalnız kalemle çiz","Draw only with stylus"))
+                    StylusSettings()
+                } else Text(t("Parmağınla çizebilirsin. Kalem ayarları gizli.","You can draw with your finger. Stylus settings are hidden."),style=Small,color=Meta)
             }
             AudioSettings()
             PeerControls(null)
@@ -208,14 +222,31 @@ fun Library.toast(s:String) = Toast.makeText(context,s,Toast.LENGTH_SHORT).show(
                 Text(t("Android ekran kilidi veya biyometri","Android screen lock or biometrics"),style=Small,color=Meta)
             }
             group(t("Görünüm ve dil","Appearance & language")) {
-                toggleRow("oled",t("Saf OLED siyah","Pure OLED black"))
-                Row { listOf("Türkçe","English").forEachIndexed { i,s ->
-                    TextButton({toggle("en",i==1)}) { Text(s,color=if(en==(i==1)) Gold else Meta) }
-                } }
+                Text(t("Tema","Theme"),Modifier.padding(top=12.dp,bottom=8.dp))
+                ThemePicker()
+                Row(Modifier.fillMaxWidth().padding(top=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Text(t("Dil","Language"),Modifier.weight(1f))
+                    LanguageButton()
+                }
             }
             group(t("Destek ve geri bildirim","Support & feedback")) {
                 TextButton({launch(Intent(Intent.ACTION_VIEW,Uri.parse("https://buymeacoffee.com/bykyo")))}) { Text("Buy Me a Coffee") }
-                TextButton({launch(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/bykyo/SparkNote/issues")))}) { Text(t("GitHub · Öneri ve geri bildirim","GitHub · Feedback")) }
+                TextButton({launch(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/conquERROR76/SparkNote/issues")))}) { Text(t("GitHub · Öneri ve geri bildirim","GitHub · Feedback")) }
+            }
+        }
+    }
+    guide?.let { GuideDialog(it) {guide=null} }
+}
+
+@Composable private fun Library.ThemePicker() {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        Themes.all.forEach { p ->
+            val active=p===Themes.current
+            Row(Modifier.clip(CircleShape).background(p.background).border(if(active) 2.dp else 1.dp,if(active) Gold else Line,CircleShape)
+                .selectable(active,role=androidx.compose.ui.semantics.Role.RadioButton) {Themes.select(context,p)}
+                .heightIn(min=48.dp).padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically) {
+                Box(Modifier.size(16.dp).background(p.accent,CircleShape))
+                Text(tx(p.tr,p.en),Modifier.padding(start=8.dp),color=p.text,style=Body.copy(fontSize=14.sp))
             }
         }
     }

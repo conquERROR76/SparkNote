@@ -120,7 +120,7 @@ internal class NoteStore(private val ctx:Context):SQLiteOpenHelper(ctx,"notes.db
     fun full(id:Long):Note? = readableDatabase.rawQuery("SELECT * FROM notes WHERE id=?",arrayOf(id.toString()))
         .use { if(it.moveToFirst()) it.readNote().let { n -> n.copy(sheet=n.sheet.copy(lines=strokes(id))) } else null }
     fun matches(query:String,en:Boolean):Set<Long> {
-        val locale=if(en) java.util.Locale.ENGLISH else java.util.Locale.forLanguageTag("tr")
+        val locale=appLocale(en)
         val term=query.lowercase(locale)
         return readableDatabase.rawQuery("SELECT id,title,body,source FROM notes",null).use { cursor ->
             buildSet {

@@ -79,9 +79,12 @@ enum class AudioFormatOption(
 enum class DictationLanguage(val id: String, val tag: String?) {
     AUTO("auto", null),
     TR("tr", "tr-TR"),
-    EN("en", "en-US");
+    EN("en", "en-US"),
+    AR("ar", "ar-SA"),
+    RU("ru", "ru-RU"),
+    DE("de", "de-DE");
 
-    fun resolveTag(appEnglish: Boolean): String = tag ?: if (appEnglish) "en-US" else "tr-TR"
+    fun resolveTag(): String = tag ?: entries.firstOrNull { it.id == Lang.code }?.tag ?: "en-US"
 
     companion object {
         fun fromId(id: String?): DictationLanguage =
@@ -532,7 +535,7 @@ class StudioAudioRecorder(private val context: Context) {
             AudioFormat.ENCODING_PCM_16BIT
         )
         if (minBuf <= 0) {
-            val msg = if (en) "Microphone initialization failed" else "Mikrofon başlatılamadı"
+            val msg = tx("Mikrofon başlatılamadı","Microphone initialization failed")
             error = msg
             onError(msg)
             return false
@@ -554,7 +557,7 @@ class StudioAudioRecorder(private val context: Context) {
 
         if (audioRecord == null || audioRecord.state != AudioRecord.STATE_INITIALIZED) {
             runCatching { audioRecord?.release() }
-            val msg = if (en) "Microphone is unavailable" else "Mikrofon kullanılamıyor"
+            val msg = tx("Mikrofon kullanılamıyor","Microphone is unavailable")
             error = msg
             onError(msg)
             return false
@@ -564,7 +567,7 @@ class StudioAudioRecorder(private val context: Context) {
         if (sink == null) {
             runCatching { audioRecord.release() }
             runCatching { outputFile.delete() }
-            val msg = if (en) "Audio encoder could not be started" else "Ses kodlayıcı başlatılamadı"
+            val msg = tx("Ses kodlayıcı başlatılamadı","Audio encoder could not be started")
             error = msg
             onError(msg)
             return false
@@ -636,7 +639,7 @@ class StudioAudioRecorder(private val context: Context) {
                 cancelFlag.set(true)
                 withContext(Dispatchers.Main) {
                     error = e.localizedMessage
-                        ?: if (en) "Recording failed" else "Kayıt sırasında hata oluştu"
+                        ?: tx("Kayıt sırasında hata oluştu","Recording failed")
                 }
             } finally {
                 runCatching { audioRecord.stop() }

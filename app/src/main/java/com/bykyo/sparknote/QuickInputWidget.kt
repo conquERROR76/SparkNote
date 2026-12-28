@@ -70,12 +70,11 @@ import android.widget.RemoteViews
 class QuickInputWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val prefs = context.getSharedPreferences(PREFS, 0)
-        val en = context.getSharedPreferences("settings", 0).getBoolean("en", false)
         val lastId = prefs.getLong(KEY_LAST_ID, 0L)
         val lastTitle = prefs.getString(KEY_LAST_TITLE, "").orEmpty()
 
         for (id in ids) {
-            val view = buildRemoteViews(context, en, lastId, lastTitle)
+            val view = buildRemoteViews(context, lastId, lastTitle)
             manager.updateAppWidget(id, view)
         }
     }
@@ -118,20 +117,19 @@ class QuickInputWidget : AppWidgetProvider() {
 
         private fun buildRemoteViews(
             context: Context,
-            en: Boolean,
             lastId: Long,
             lastTitle: String
         ): RemoteViews {
             val view = RemoteViews(context.packageName, R.layout.quick_input_widget)
-            view.setTextViewText(R.id.widget_header, if (en) "SparkNote Quick Input" else "SparkNote · Hızlı Not")
-            view.setTextViewText(R.id.widget_open_app, if (en) "Open" else "Aç")
-            view.setTextViewText(R.id.widget_input_hint, if (en) "Write a quick note…" else "Hızlı not yaz…")
-            view.setTextViewText(R.id.widget_btn_new, if (en) "+ Write" else "+ Yaz")
-            view.setTextViewText(R.id.widget_btn_task, if (en) "☐ Task" else "☐ Görev")
-            view.setTextViewText(R.id.widget_btn_template, if (en) "Template" else "Şablon")
+            view.setTextViewText(R.id.widget_header, tx("SparkNote · Hızlı Not","SparkNote Quick Input"))
+            view.setTextViewText(R.id.widget_open_app, tx("Aç","Open"))
+            view.setTextViewText(R.id.widget_input_hint, tx("Hızlı not yaz…","Write a quick note…"))
+            view.setTextViewText(R.id.widget_btn_new, tx("+ Yaz","+ Write"))
+            view.setTextViewText(R.id.widget_btn_task, tx("☐ Görev","☐ Task"))
+            view.setTextViewText(R.id.widget_btn_template, tx("Şablon","Template"))
             view.setTextViewText(
                 R.id.widget_recent_note,
-                if (lastTitle.isNotBlank()) "↗ $lastTitle" else ""
+                if (lastTitle.isNotBlank()) "↗ " + tx("Son not","Last note") else ""
             )
 
             val notePi = inputPending(context, MODE_NOTE, 4101)
@@ -155,8 +153,7 @@ class QuickInputWidget : AppWidgetProvider() {
                 val appCtx = context.applicationContext
                 val prefs = appCtx.getSharedPreferences(PREFS, 0)
                 if (savedNote != null && savedNote.kind == Kind.PAGE && savedNote.trash == 0L) {
-                    val en = appCtx.getSharedPreferences("settings", 0).getBoolean("en", false)
-                    val displayTitle = if(en) "Last note" else "Son not"
+                    val displayTitle = tx("Son not","Last note")
                     prefs.edit()
                         .putLong(KEY_LAST_ID, savedNote.id)
                         .putString(KEY_LAST_TITLE, displayTitle)
@@ -165,11 +162,10 @@ class QuickInputWidget : AppWidgetProvider() {
                 val manager = AppWidgetManager.getInstance(appCtx)
                 val ids = manager.getAppWidgetIds(ComponentName(appCtx, QuickInputWidget::class.java))
                 if (ids.isEmpty()) return
-                val en = appCtx.getSharedPreferences("settings", 0).getBoolean("en", false)
                 val lastId = prefs.getLong(KEY_LAST_ID, 0L)
                 val lastTitle = prefs.getString(KEY_LAST_TITLE, "").orEmpty()
                 for (id in ids) {
-                    manager.updateAppWidget(id, buildRemoteViews(appCtx, en, lastId, lastTitle))
+                    manager.updateAppWidget(id, buildRemoteViews(appCtx, lastId, lastTitle))
                 }
             }
         }
@@ -210,7 +206,7 @@ class WidgetQuickNoteActivity : ComponentActivity() {
                     onSaved = { note, openFullEditor ->
                         db.save(note)
                         QuickInputWidget.refreshAll(this, note)
-                        db.toast(db.t("Hızlı not kaydedildi", "Quick note saved"))
+                        db.toast(db.t("Hızlı not kaydedildi","Quick note saved"))
                         if (openFullEditor && !locked) {
                             startActivity(
                                 Intent(this, MainActivity::class.java).apply {
@@ -302,14 +298,14 @@ private fun Library.WidgetQuickNoteSheet(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (locked) t("Kör Hızlı Not", "Blind Quick Note") else t("Widget Hızlı Not", "Quick Note Input"),
+                    text = if (locked) t("Kör Hızlı Not","Blind Quick Note") else t("Widget Hızlı Not","Quick Note Input"),
                     style = Heading.copy(fontSize = 18.sp, lineHeight = 22.sp),
                     color = Paper,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
             }
 
             Spacer(Modifier.height(10.dp))
@@ -328,7 +324,7 @@ private fun Library.WidgetQuickNoteSheet(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 decorationBox = { inner ->
                     if (title.isEmpty()) {
-                        Text(t("Başlık (isteğe bağlı)", "Title (optional)"), style = Body, color = Meta)
+                        Text(t("Başlık (isteğe bağlı)","Title (optional)"), style = Body, color = Meta)
                     }
                     inner()
                 }
@@ -353,7 +349,7 @@ private fun Library.WidgetQuickNoteSheet(
                 decorationBox = { inner ->
                     if (body.isEmpty()) {
                         Text(
-                            t("Aklındakini hemen yaz… ([[not]], #etiket, ☐ görev)", "Capture a thought… ([[note]], #tag, ☐ task)"),
+                            t("Aklındakini hemen yaz… ([[not]], #etiket, ☐ görev)","Capture a thought… ([[note]], #tag, ☐ task)"),
                             style = Body.copy(fontSize = 14.sp),
                             color = Meta
                         )
@@ -370,9 +366,9 @@ private fun Library.WidgetQuickNoteSheet(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 listOf(
-                    "☐ " to t("☐ Görev", "☐ Task"),
+                    "☐ " to t("☐ Görev","☐ Task"),
                     "#fikir" to "#fikir",
-                    "#yapılacak" to t("#yapılacak", "#todo"),
+                    "#yapılacak" to t("#yapılacak","#todo"),
                     "[[" to "[[Not]]"
                 ).forEach { (snippet, label) ->
                     Box(
@@ -399,9 +395,9 @@ private fun Library.WidgetQuickNoteSheet(
                         .padding(horizontal = 11.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        t("Şablonlar", "Templates"),
+                        t("Şablonlar","Templates"),
                         style = Small.copy(fontWeight = FontWeight.Bold),
-                        color = if (showTemplates) Ink else Gold
+                        color = if (showTemplates) OnGold else Gold
                     )
                 }
             }
@@ -455,7 +451,7 @@ private fun Library.WidgetQuickNoteSheet(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.OpenInNew, null, tint = Paper, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(t("Editörde Aç", "Open Editor"), style = Small.copy(fontWeight = FontWeight.Bold), color = Paper)
+                            Text(t("Editörde Aç","Open Editor"), style = Small.copy(fontWeight = FontWeight.Bold), color = Paper)
                         }
                     }
                 }
@@ -467,11 +463,11 @@ private fun Library.WidgetQuickNoteSheet(
                     enabled = title.isNotBlank() || body.isNotBlank(),
                     modifier = Modifier.weight(1f).height(46.dp),
                     shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                 ) {
                     Icon(Icons.Rounded.Check, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(t("Kaydet", "Save"), fontWeight = FontWeight.Bold)
+                    Text(t("Kaydet","Save"), fontWeight = FontWeight.Bold)
                 }
             }
         }

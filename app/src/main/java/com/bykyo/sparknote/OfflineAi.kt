@@ -454,7 +454,7 @@ object OfflineAi {
 
         if (sentences.isEmpty()) {
             val fallback = body.trim().take(240).ifBlank {
-                if (en) "Note is too short to summarize yet." else "Özetlemek için notta yeterli metin yok."
+                tx("Özetlemek için notta yeterli metin yok.","Note is too short to summarize yet.")
             }
             return SummaryResult(
                 text = fallback,
@@ -549,8 +549,7 @@ object OfflineAi {
             SummaryStyle.DETAILED -> buildString {
                 if (keywords.isNotEmpty()) {
                     appendLine(
-                        if (en) "Keywords: ${keywords.joinToString(", ")}"
-                        else "Anahtar Kavramlar: ${keywords.joinToString(", ")}"
+                        tx("Anahtar Kavramlar: {0}","Keywords: {0}", keywords.joinToString(", "))
                     )
                     appendLine()
                 }
@@ -558,7 +557,7 @@ object OfflineAi {
                 val pendingTasks = body.lines().map { it.trim() }.filter { it.startsWith("☐ ") }.take(4)
                 if (pendingTasks.isNotEmpty()) {
                     appendLine()
-                    appendLine(if (en) "Open Tasks:" else "Açık Görevler:")
+                    appendLine(tx("Açık Görevler:","Open Tasks:"))
                     pendingTasks.forEach { appendLine(it) }
                 }
             }.trim()
@@ -636,8 +635,8 @@ object OfflineAi {
         val locale = if (en) EN else TR
         val issues = ArrayList<SpellIssue>()
         val protectedRanges = skipTokenRegex.findAll(text).map { it.range }.toList()
-        val directMap = if (en) enDirectFixes + trDirectFixes else trDirectFixes + enDirectFixes
-        val vocab = if (en) coreVocabEn else coreVocabTr
+        val directMap = if (Lang.code != "tr" && Lang.code != "en") emptyMap() else if (en) enDirectFixes + trDirectFixes else trDirectFixes + enDirectFixes
+        val vocab = if (Lang.code != "tr" && Lang.code != "en") emptySet() else if (en) coreVocabEn else coreVocabTr
 
         // 1. Multi-word phrase fixes (Turkish compound words)
         if (!en) {
@@ -690,8 +689,8 @@ object OfflineAi {
                         original = text.substring(prevRangeEnd, end),
                         suggestion = "",
                         kind = SpellIssueKind.DUPLICATE,
-                        reasonTr = "Yinelenen kelime: \"$word\"",
-                        reasonEn = "Repeated word: \"$word\""
+                        reasonTr = "Yinelenen kelime",
+                        reasonEn = "Repeated word"
                     )
                 )
                 prevWord = lower
@@ -845,7 +844,7 @@ fun Library.OfflineAiControls(
     var open by remember { mutableStateOf(false) }
     Action(
         icon = Icons.Rounded.AutoAwesome,
-        hint = t("Çevrimdışı YZ (Özet & Yazım)", "Offline AI (Summarize & Spell)"),
+        hint = t("Çevrimdışı YZ (Özet & Yazım)","Offline AI (Summarize & Spell)"),
         tint = Gold
     ) {
         open = true
@@ -880,15 +879,15 @@ fun Library.OfflineAiDialog(
     fun copyToClipboard(content: String) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         cm?.setPrimaryClip(ClipData.newPlainText("SparkNote", content))
-        toast(t("Özet panoya kopyalandı", "Summary copied to clipboard"))
+        toast(t("Özet panoya kopyalandı","Summary copied to clipboard"))
     }
 
     fun issueTag(kind: SpellIssueKind): String = when (kind) {
-        SpellIssueKind.SPELLING -> t("Yazım", "Spelling")
-        SpellIssueKind.DIACRITIC -> t("Türkçe Karakter", "Diacritic")
-        SpellIssueKind.SPACING -> t("Boşluk", "Spacing")
-        SpellIssueKind.DUPLICATE -> t("Tekrar", "Duplicate")
-        SpellIssueKind.CAPITALIZATION -> t("Büyük Harf", "Case")
+        SpellIssueKind.SPELLING -> t("Yazım","Spelling")
+        SpellIssueKind.DIACRITIC -> t("Türkçe Karakter","Diacritic")
+        SpellIssueKind.SPACING -> t("Boşluk","Spacing")
+        SpellIssueKind.DUPLICATE -> t("Tekrar","Repeated")
+        SpellIssueKind.CAPITALIZATION -> t("Büyük Harf","Case")
     }
 
     Dialog(
@@ -916,20 +915,17 @@ fun Library.OfflineAiDialog(
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            t("Çevrimdışı YZ Araçları", "Offline AI Tools"),
+                            t("Çevrimdışı YZ Araçları","Offline AI Tools"),
                             style = Heading.copy(fontSize = 18.sp, lineHeight = 22.sp),
                             color = Paper
                         )
                         Text(
-                            t(
-                                "Model indirmeden cihaz içinde çalışır",
-                                "100% on-device · No downloads required"
-                            ),
+                            t("Model indirmeden cihaz içinde çalışır","100% on-device · No downloads required"),
                             style = Small,
                             color = Meta
                         )
                     }
-                    Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                    Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -946,12 +942,12 @@ fun Library.OfflineAiDialog(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Summarize, null, tint = if (tab == 0) Ink else Paper, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Summarize, null, tint = if (tab == 0) OnGold else Paper, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            t("Özetle", "Summarize"),
+                            t("Özetle","Summarize"),
                             style = Small.copy(fontWeight = FontWeight.Bold),
-                            color = if (tab == 0) Ink else Paper
+                            color = if (tab == 0) OnGold else Paper
                         )
                     }
                     Row(
@@ -964,12 +960,12 @@ fun Library.OfflineAiDialog(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Spellcheck, null, tint = if (tab == 1) Ink else Paper, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Spellcheck, null, tint = if (tab == 1) OnGold else Paper, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            t("Yazım (${issues.size})", "Spell (${issues.size})"),
+                            t("Yazım ({0})","Spell ({0})", issues.size),
                             style = Small.copy(fontWeight = FontWeight.Bold),
-                            color = if (tab == 1) Ink else Paper
+                            color = if (tab == 1) OnGold else Paper
                         )
                     }
                 }
@@ -987,17 +983,17 @@ fun Library.OfflineAiDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            t("${summary.wordCount} kelime", "${summary.wordCount} words"),
+                            t("{0} kelime","{0} words", summary.wordCount),
                             style = Small,
                             color = Paper
                         )
                         Text(
-                            t("${summary.sentenceCount} cümle", "${summary.sentenceCount} sentences"),
+                            t("{0} cümle","{0} sentences", summary.sentenceCount),
                             style = Small,
                             color = Meta
                         )
                         Text(
-                            t("~${summary.readingMinutes} dk okuma", "~${summary.readingMinutes} min read"),
+                            t("~{0} dk okuma","~{0} min read", summary.readingMinutes),
                             style = Small,
                             color = Gold
                         )
@@ -1011,9 +1007,9 @@ fun Library.OfflineAiDialog(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         val styles = listOf(
-                            SummaryStyle.SHORT to t("Kısa Özet", "Short"),
-                            SummaryStyle.BULLETS to t("Madde Madde", "Bullets"),
-                            SummaryStyle.DETAILED to t("Detaylı + Görevler", "Detailed + Tasks")
+                            SummaryStyle.SHORT to t("Kısa Özet","Short"),
+                            SummaryStyle.BULLETS to t("Madde Madde","Bullets"),
+                            SummaryStyle.DETAILED to t("Detaylı + Görevler","Detailed + Tasks")
                         )
                         styles.forEach { (st, lbl) ->
                             Box(
@@ -1026,7 +1022,7 @@ fun Library.OfflineAiDialog(
                                 Text(
                                     lbl,
                                     style = Small.copy(fontWeight = FontWeight.Bold),
-                                    color = if (style == st) Ink else Paper
+                                    color = if (style == st) OnGold else Paper
                                 )
                             }
                         }
@@ -1074,7 +1070,7 @@ fun Library.OfflineAiDialog(
                     Spacer(Modifier.height(12.dp))
 
                     if (!readOnly && summary.sentenceCount > 0) {
-                        val header = t("## Özet", "## Summary")
+                        val header = t("## Özet","## Summary")
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1083,26 +1079,26 @@ fun Library.OfflineAiDialog(
                                 onClick = {
                                     val block = "$header\n${summary.text}\n\n${note.body.trimStart()}"
                                     change(note.copy(body = block))
-                                    toast(t("Özet notun başına eklendi", "Summary inserted at top"))
+                                    toast(t("Özet notun başına eklendi","Summary inserted at top"))
                                     onDismiss()
                                 },
                                 modifier = Modifier.weight(1f).height(44.dp),
                                 shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                             ) {
-                                Text(t("Başa Ekle", "Insert Top"), fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(t("Başa Ekle","Insert Top"), fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                             OutlinedButton(
                                 onClick = {
                                     val block = "${note.body.trimEnd()}\n\n$header\n${summary.text}"
                                     change(note.copy(body = block))
-                                    toast(t("Özet notun sonuna eklendi", "Summary appended"))
+                                    toast(t("Özet notun sonuna eklendi","Summary appended"))
                                     onDismiss()
                                 },
                                 modifier = Modifier.weight(1f).height(44.dp),
                                 shape = CircleShape
                             ) {
-                                Text(t("Sona Ekle", "Append"), color = Paper, maxLines = 1)
+                                Text(t("Sona Ekle","Append"), color = Paper, maxLines = 1)
                             }
                         }
                         Spacer(Modifier.height(6.dp))
@@ -1111,7 +1107,7 @@ fun Library.OfflineAiDialog(
                         TextButton(onClick = { copyToClipboard(summary.text) }) {
                             Icon(Icons.Rounded.ContentCopy, null, tint = Gold, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(t("Kopyala", "Copy"), color = Gold)
+                            Text(t("Kopyala","Copy"), color = Gold)
                         }
                     }
                 } else {
@@ -1129,16 +1125,13 @@ fun Library.OfflineAiDialog(
                             Icon(Icons.Rounded.CheckCircle, null, tint = Gold, modifier = Modifier.size(40.dp))
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                t("Yazım hatası bulunamadı!", "No spelling issues found!"),
+                                t("Yazım hatası bulunamadı!","No spelling issues found!"),
                                 style = Body.copy(fontWeight = FontWeight.Bold),
                                 color = Paper
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                t(
-                                    "Türkçe karakterler, noktalama, boşluklar ve yaygın yazım kuralları kontrol edildi.",
-                                    "Checked common typos, Turkish diacritics, punctuation, spacing, and capitalization."
-                                ),
+                                t("Türkçe karakterler, noktalama, boşluklar ve yaygın yazım kuralları kontrol edildi.","Checked common typos, Turkish diacritics, punctuation, spacing, and capitalization."),
                                 style = Small,
                                 color = Meta
                             )
@@ -1174,7 +1167,7 @@ fun Library.OfflineAiDialog(
                                             )
                                             Text("  →  ", style = Small, color = Meta)
                                             Text(
-                                                issue.suggestion.ifEmpty { t("(sil)", "(remove)") },
+                                                issue.suggestion.ifEmpty { t("(sil)","(remove)") },
                                                 style = Body.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                                                 color = Gold,
                                                 maxLines = 1,
@@ -1183,7 +1176,7 @@ fun Library.OfflineAiDialog(
                                         }
                                         Spacer(Modifier.height(2.dp))
                                         Text(
-                                            "${issueTag(issue.kind)}  ·  ${if (en) issue.reasonEn else issue.reasonTr}",
+                                            "${issueTag(issue.kind)}  ·  ${tx(issue.reasonTr, issue.reasonEn)}",
                                             style = Small,
                                             color = Meta
                                         )
@@ -1200,7 +1193,7 @@ fun Library.OfflineAiDialog(
                                                 }
                                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                                         ) {
-                                            Icon(Icons.Rounded.Check, t("Düzelt", "Fix"), tint = Gold, modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Rounded.Check, t("Düzelt","Fix"), tint = Gold, modifier = Modifier.size(16.dp))
                                         }
                                     }
                                 }
@@ -1213,16 +1206,16 @@ fun Library.OfflineAiDialog(
                                 onClick = {
                                     val fixed = OfflineAi.applyCorrections(note.body, issues)
                                     change(note.copy(body = fixed))
-                                    toast(t("${issues.size} düzeltme uygulandı", "Applied ${issues.size} fixes"))
+                                    toast(t("{0} düzeltme uygulandı","Applied {0} fixes", issues.size))
                                 },
                                 modifier = Modifier.fillMaxWidth().height(46.dp),
                                 shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                             ) {
                                 Icon(Icons.Rounded.AutoFixHigh, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    t("Tümünü Düzelt (${issues.size})", "Fix All (${issues.size})"),
+                                    t("Tümünü Düzelt ({0})","Fix All ({0})", issues.size),
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -1234,7 +1227,7 @@ fun Library.OfflineAiDialog(
                 HorizontalDivider(color = Line)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) {
-                        Text(t("Kapat", "Close"), color = Paper)
+                        Text(t("Kapat","Close"), color = Paper)
                     }
                 }
             }

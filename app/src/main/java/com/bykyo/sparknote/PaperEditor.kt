@@ -107,9 +107,9 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 private fun penColor(tone: Int, light: Boolean) = when (tone) {
-    1 -> if (light) Color(0xFFBD6200) else Gold
+    1 -> if (light) Color(0xFFBD6200) else BrandGold
     2 -> if (light) Color(0xFF2854B6) else Color(0xFF8EB6FF)
-    else -> if (light) Ink else Paper
+    else -> if (light) SheetInk else SheetChalk
 }
 
 private fun DrawScope.render(points: List<Dot>, width: Float, color: Color) {
@@ -413,9 +413,9 @@ internal fun Library.WritingSurface(
                     fitWidth = true
                 )
                 pdfRenderTick++
-                toast(t("PDF içe aktarıldı (${imported.pageCount} sayfa)", "PDF imported (${imported.pageCount} pages)"))
+                toast(t("PDF içe aktarıldı ({0} sayfa)","PDF imported ({0} pages)", imported.pageCount))
             } catch (_: Throwable) {
-                toast(t("PDF okunamadı", "Could not import PDF"))
+                toast(t("PDF okunamadı","Could not import PDF"))
             } finally {
                 pdfBusy = false
             }
@@ -431,9 +431,9 @@ internal fun Library.WritingSurface(
         scope.launch {
             try {
                 val count = PdfNotebookExporter.exportAnnotatedPdf(context, doc, current, uri)
-                toast(t("Notlu PDF dışa aktarıldı ($count sayfa)", "Annotated PDF exported ($count pages)"))
+                toast(t("Notlu PDF dışa aktarıldı ({0} sayfa)","Annotated PDF exported ({0} pages)", count))
             } catch (_: Throwable) {
-                toast(t("PDF dışa aktarılamadı", "Could not export annotated PDF"))
+                toast(t("PDF dışa aktarılamadı","Could not export annotated PDF"))
             } finally {
                 pdfBusy = false
             }
@@ -467,20 +467,22 @@ internal fun Library.WritingSurface(
             )
             hwIndex = result
             if (force && result.words.isEmpty()) {
-                toast(t("El yazısı metni bulunamadı", "No handwriting text detected"))
+                toast(t("El yazısı metni bulunamadı","No handwriting text detected"))
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
-            toast(t("El yazısı tanıma için Google Play Hizmetleri gerekli", "Handwriting recognition requires Google Play services"))
+            toast(t("El yazısı tanıma için Google Play Hizmetleri gerekli","Handwriting recognition requires Google Play services"))
         } finally {
             hwScanning = false
         }
     }
 
-    val effectiveLight = sheet.light || (pdfDoc != null && !tools.textMode)
+    // An unpainted page shows the app background, so a light theme needs dark ink on it.
+    val paperLight = sheet.light || (Themes.current.light && (pdfDoc == null || tools.textMode))
+    val effectiveLight = paperLight || (pdfDoc != null && !tools.textMode)
     val foreground = penColor(0, effectiveLight)
-    val grid = if (sheet.light) Color(0xFFD7DFEB) else Color(0xFF303039)
+    val grid = if (paperLight) Color(0xFFD7DFEB) else Color(0xFF303039)
     val bg = when {
         pdfDoc != null && !tools.textMode -> Color(0xFF141418)
         sheet.light -> Color(0xFFFAFAFC)
@@ -602,13 +604,13 @@ internal fun Library.WritingSurface(
                         enabled = true,
                         readOnly = note.source.startsWith("Peer:") && note.source.contains(" · RO · "),
                         textStyle = Body.copy(color = foreground),
-                        visualTransformation = remember(sheet.light) { blockStyle(sheet.light) },
-                        cursorBrush = SolidColor(if (sheet.light) Ink else Gold),
+                        visualTransformation = remember(paperLight) { blockStyle(paperLight) },
+                        cursorBrush = SolidColor(if (paperLight) SheetInk else Gold),
                         decorationBox = { inner ->
                             if (note.body.isEmpty() && sheet.lines.isEmpty()) {
                                 Text(
-                                    t("Yazmaya başla…", "Start writing…"),
-                                    color = if (sheet.light) Color(0xFF686878) else Meta,
+                                    t("Yazmaya başla…","Start writing…"),
+                                    color = if (paperLight) Color(0xFF686878) else Meta,
                                     style = Body
                                 )
                             }
@@ -617,7 +619,7 @@ internal fun Library.WritingSurface(
                     )
                     Canvas(Modifier.matchParentSize()) {
                         if(pdfDoc==null && !tools.infiniteCanvas) for (line in sheet.lines) {
-                            render(line.points, line.width, penColor(line.tone, sheet.light))
+                            render(line.points, line.width, penColor(line.tone, paperLight))
                         }
                         if (tools.handwritingSearchOpen && hwMatches.isNotEmpty()) {
                             drawSearchHighlights(hwMatches, hwActiveMatch)
@@ -648,7 +650,7 @@ internal fun Library.WritingSurface(
                             enabled = false,
                             readOnly = true,
                             textStyle = Body.copy(color = foreground),
-                            visualTransformation = remember(sheet.light) { blockStyle(sheet.light) },
+                            visualTransformation = remember(paperLight) { blockStyle(paperLight) },
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -682,7 +684,7 @@ internal fun Library.WritingSurface(
                                 val pxH = rect.heightDp * density
 
                                 // Page card background + subtle border
-                                val pageBg = if (!rect.blank || sheet.light) Color(0xFFFAFAFC) else Color(0xFF18181D)
+                                val pageBg = if (!rect.blank || paperLight) Color(0xFFFAFAFC) else Color(0xFF18181D)
                                 drawRect(pageBg, Offset(pxL, pxT), Size(pxW, pxH))
 
                                 if (!rect.blank) {
@@ -697,7 +699,7 @@ internal fun Library.WritingSurface(
                                 } else {
                                     drawPatternRect(
                                         pattern = if (sheet.pattern == 0) 1 else sheet.pattern,
-                                        gridColor = if (sheet.light) Color(0xFFD7DFEB) else Color(0xFF303039),
+                                        gridColor = if (paperLight) Color(0xFFD7DFEB) else Color(0xFF303039),
                                         minXDp = rect.leftDp,
                                         minYDp = rect.topDp,
                                         maxXDp = rect.rightDp,
@@ -848,7 +850,7 @@ internal fun Library.WritingSurface(
                                                 live.clear()
                                                 live.addAll(recognized.points)
                                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                tools.lastSnapLabel = if (en) recognized.kind.en else recognized.kind.tr
+                                                tools.lastSnapLabel = tx(recognized.kind.tr, recognized.kind.en)
                                             }
                                         }
                                     }
@@ -977,7 +979,7 @@ internal fun Library.WritingSurface(
                                                     val rec = SmartShapeRecognizer.recognize(raw)
                                                     if (rec != null) {
                                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                        tools.lastSnapLabel = if (en) rec.kind.en else rec.kind.tr
+                                                        tools.lastSnapLabel = tx(rec.kind.tr, rec.kind.en)
                                                         rec.points
                                                     } else raw
                                                 }
@@ -1142,7 +1144,7 @@ internal fun Library.WritingSurface(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(20.dp), color = Gold, strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text(t("PDF işleniyor…", "Processing PDF…"), style = Small, color = Paper)
+                    Text(t("PDF işleniyor…","Processing PDF…"), style = Small, color = Paper)
                 }
             }
         }
@@ -1172,7 +1174,7 @@ internal fun Library.WritingSurface(
                             infinite = tools.infiniteCanvas
                         )
                     }
-                    toast(t("Boş sayfa eklendi (${updated.pageCount}. sayfa)", "Blank page added (page ${updated.pageCount})"))
+                    toast(t("Boş sayfa eklendi ({0}. sayfa)","Blank page added (page {0})", updated.pageCount))
                 }
             },
             onExportAnnotated = {
@@ -1187,7 +1189,7 @@ internal fun Library.WritingSurface(
                     saveSheet(current.copy())
                     tools.activePdf = null
                     tools.viewport.reset()
-                    toast(t("PDF arka planı kaldırıldı", "PDF background removed"))
+                    toast(t("PDF arka planı kaldırıldı","PDF background removed"))
                 }
             }
         )
@@ -1208,7 +1210,7 @@ internal fun Library.PenControls(
     val selected = if (penActive) Gold else Paper
 
     Box {
-        Action(Icons.Rounded.Edit, t("Kalem ve renk", "Pen and color"), selected) {
+        Action(Icons.Rounded.Edit, t("Kalem ve renk","Pen and color"), selected) {
             if (!penActive) {
                 tools.erasing = false
                 tools.lasso = false
@@ -1219,7 +1221,7 @@ internal fun Library.PenControls(
         }
         DropdownMenu(palette, { palette = false }) {
             Row(Modifier.padding(horizontal = 10.dp)) {
-                listOf(t("Otomatik", "Auto"), t("Kehribar", "Amber"), t("Mavi", "Blue")).forEachIndexed { i, label ->
+                listOf(t("Otomatik","Auto"), t("Kehribar","Amber"), t("Mavi","Blue")).forEachIndexed { i, label ->
                     IconButton({ tools.tone = i; palette = false }) {
                         Icon(
                             if (tools.tone == i) Icons.Rounded.CheckCircle else Icons.Rounded.Circle,
@@ -1248,14 +1250,14 @@ internal fun Library.PenControls(
     Box {
         Action(
             Icons.Rounded.AutoAwesome,
-            t("Akıllı şekiller", "Smart shapes"),
+            t("Akıllı şekiller","Smart shapes"),
             if (tools.smartShapes) Gold else Paper
         ) {
             shapeMenu = true
         }
         DropdownMenu(shapeMenu, { shapeMenu = false }) {
             DropdownMenuItem(
-                text = { Text(t("Otomatik şekil düzelt", "Auto-snap shapes")) },
+                text = { Text(t("Otomatik şekil düzelt","Auto-snap shapes")) },
                 onClick = {
                     tools.smartShapes = !tools.smartShapes
                     if (tools.smartShapes) {
@@ -1265,14 +1267,14 @@ internal fun Library.PenControls(
                     }
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     toast(
-                        if (tools.smartShapes) t("Akıllı şekiller açık", "Smart shapes on")
-                        else t("Akıllı şekiller kapalı", "Smart shapes off")
+                        if (tools.smartShapes) t("Akıllı şekiller açık","Smart shapes on")
+                        else t("Akıllı şekiller kapalı","Smart shapes off")
                     )
                 },
                 trailingIcon = { Switch(tools.smartShapes, null) }
             )
             DropdownMenuItem(
-                text = { Text(t("Çiz ve beklet (420 ms)", "Draw & hold to snap")) },
+                text = { Text(t("Çiz ve beklet (420 ms)","Draw & hold to snap")) },
                 onClick = { tools.holdToSnap = !tools.holdToSnap },
                 trailingIcon = { Switch(tools.holdToSnap, null) }
             )
@@ -1281,7 +1283,7 @@ internal fun Library.PenControls(
 
     Action(
         Icons.Rounded.AutoFixOff,
-        t("Çizgiyi sil", "Stroke eraser"),
+        t("Çizgiyi sil","Stroke eraser"),
         if (tools.erasing) Gold else Paper
     ) {
         tools.lasso = false
@@ -1291,42 +1293,42 @@ internal fun Library.PenControls(
 
     Action(
         Icons.Rounded.Gesture,
-        t("Kement", "Lasso"),
+        t("Kement","Lasso"),
         if (tools.lasso) Gold else Paper
     ) {
         tools.erasing = false
         tools.panning = false
         tools.lasso = !tools.lasso
-        if (tools.lasso) toast(t("Çevresini çiz, sonra sürükle", "Circle strokes, then drag"))
+        if (tools.lasso) toast(t("Çevresini çiz, sonra sürükle","Circle strokes, then drag"))
     }
 
     Action(
         Icons.Rounded.PanTool,
-        t("Kaydır ve yakınlaştır", "Pan & zoom"),
+        t("Kaydır ve yakınlaştır","Pan & zoom"),
         if (tools.panning) Gold else Paper
     ) {
         tools.erasing = false
         tools.lasso = false
         tools.panning = !tools.panning
-        if (tools.panning) toast(t("Sürükle veya iki parmakla yakınlaştır", "Drag to pan or pinch to zoom"))
+        if (tools.panning) toast(t("Sürükle veya iki parmakla yakınlaştır","Drag to pan or pinch to zoom"))
     }
 
     Action(
         Icons.Rounded.AllInclusive,
-        t("Sonsuz tuval", "Infinite canvas"),
+        t("Sonsuz tuval","Infinite canvas"),
         if (tools.infiniteCanvas) Gold else Paper
     ) {
         tools.infiniteCanvas = !tools.infiniteCanvas
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         toast(
-            if (tools.infiniteCanvas) t("Sonsuz tuval açık (iki parmakla yakınlaştır)", "Infinite canvas on (pinch to zoom)")
-            else t("Sayfa modu", "Page mode")
+            if (tools.infiniteCanvas) t("Sonsuz tuval açık (iki parmakla yakınlaştır)","Infinite canvas on (pinch to zoom)")
+            else t("Sayfa modu","Page mode")
         )
     }
 
     Action(
         Icons.Rounded.PictureAsPdf,
-        t("PDF defter", "PDF notebook"),
+        t("PDF defter","PDF notebook"),
         if (tools.activePdf != null) Gold else Paper
     ) {
         tools.pdfDialogOpen = true
@@ -1334,37 +1336,37 @@ internal fun Library.PenControls(
 
     Action(
         Icons.Rounded.Search,
-        t("El yazısı ara", "Search handwriting"),
+        t("El yazısı ara","Search handwriting"),
         if (tools.handwritingSearchOpen) Gold else Paper
     ) {
         tools.handwritingSearchOpen = !tools.handwritingSearchOpen
     }
 
-    Action(Icons.Rounded.Undo, t("Geri al", "Undo"), if (tools.canUndo) Paper else Meta) {
+    Action(Icons.Rounded.Undo, t("Geri al","Undo"), if (tools.canUndo) Paper else Meta) {
         if (tools.canUndo) update(tools.travel(sheet, true))
     }
-    Action(Icons.Rounded.Redo, t("Yinele", "Redo"), if (tools.canRedo) Paper else Meta) {
+    Action(Icons.Rounded.Redo, t("Yinele","Redo"), if (tools.canRedo) Paper else Meta) {
         if (tools.canRedo) update(tools.travel(sheet, false))
     }
 
     Box {
         Action(
             Icons.Rounded.GridOn,
-            t("Kâğıt", "Paper"),
+            t("Kâğıt","Paper"),
             if (sheet.light || sheet.pattern != 0) Gold else Paper
         ) { paper = true }
         DropdownMenu(paper, { paper = false }) {
             DropdownMenuItem(
-                { Text(t("Beyaz kâğıt", "White paper")) },
+                { Text(t("Beyaz kâğıt","White paper")) },
                 { update(sheet.copy(light = !sheet.light)) },
                 trailingIcon = { Switch(sheet.light, null) }
             )
             HorizontalDivider(color = Line)
             listOf(
-                t("Düz", "Plain"),
-                t("Çizgili", "Ruled"),
-                t("Kareli", "Grid"),
-                t("Noktalı", "Dotted")
+                t("Düz","Plain"),
+                t("Çizgili","Ruled"),
+                t("Kareli","Grid"),
+                t("Noktalı","Dotted")
             ).forEachIndexed { i, name ->
                 DropdownMenuItem(
                     { Text(name) },
@@ -1377,14 +1379,14 @@ internal fun Library.PenControls(
 
     Action(
         Icons.Rounded.TouchApp,
-        t("Parmakla çiz", "Draw with finger"),
+        t("Parmakla çiz","Draw with finger"),
         if (tools.finger) Gold else Meta
     ) {
         tools.finger = !tools.finger
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         toast(
-            if (tools.finger) t("Parmak ve kalemle çiz", "Draw with finger or pen")
-            else t("Kalemle çiz, parmakla kaydır", "Draw with pen, scroll with finger")
+            if (tools.finger) t("Parmak ve kalemle çiz","Draw with finger or pen")
+            else t("Kalemle çiz, parmakla kaydır","Draw with pen, scroll with finger")
         )
     }
 }
@@ -1397,14 +1399,14 @@ internal fun Library.PenControls(
 internal fun Library.CanvasQuickTools(tools: PenTools) {
     Action(
         Icons.Rounded.PictureAsPdf,
-        t("PDF defter", "PDF notebook"),
+        t("PDF defter","PDF notebook"),
         if (tools.activePdf != null) Gold else Paper
     ) {
         tools.pdfDialogOpen = true
     }
     Action(
         Icons.Rounded.Search,
-        t("El yazısı ara", "Search handwriting"),
+        t("El yazısı ara","Search handwriting"),
         if (tools.handwritingSearchOpen) Gold else Paper
     ) {
         tools.handwritingSearchOpen = !tools.handwritingSearchOpen

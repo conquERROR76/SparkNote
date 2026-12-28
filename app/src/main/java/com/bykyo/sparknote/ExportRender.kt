@@ -336,7 +336,7 @@ internal fun writePdf(
         startNewPage()
 
         // Title + accent bar + metadata
-        val title = note.title.ifBlank { if (en) "Untitled" else "Başlıksız" }
+        val title = note.title.ifBlank { tx("Başlıksız","Untitled") }
         val titleLayout = makeLayout(title, titlePaint, contentW.roundToInt())
         ensureSpace(titleLayout.height + 28f)
         canvas!!.save()
@@ -455,7 +455,7 @@ internal fun writePdf(
             val audios = existingFiles(context, note.audio)
             if (audios.isNotEmpty()) {
                 ensureSpace(64f)
-                val heading = if (en) "Audio Recordings" else "Ses Kayıtları"
+                val heading = tx("Ses Kayıtları","Audio Recordings")
                 canvas!!.drawText(heading, margin, cursorY + 12f, sectionPaint)
                 cursorY += 20f
                 for (file in audios) {
@@ -510,7 +510,7 @@ internal fun writeNoteImage(
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
 
-    val title = note.title.ifBlank { if (en) "Untitled" else "Başlıksız" }
+    val title = note.title.ifBlank { tx("Başlıksız","Untitled") }
     val titleLayout = makeLayout(title, titlePaint, contentW.roundToInt())
     val metaText = buildString {
         append(formatTimestamp(note.modified, en))
@@ -615,7 +615,7 @@ internal fun writeNoteImage(
         }
 
         if (audioFiles.isNotEmpty() && y < finalH) {
-            val heading = if (en) "Audio Recordings" else "Ses Kayıtları"
+            val heading = tx("Ses Kayıtları","Audio Recordings")
             canvas.drawText(heading, padding, y + 14f * unit, sectionPaint)
             y += 22f * unit
             for (file in audioFiles) {

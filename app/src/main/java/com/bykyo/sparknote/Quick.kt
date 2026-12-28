@@ -9,7 +9,10 @@ import android.os.Bundle
 import android.service.quicksettings.TileService
 import android.widget.RemoteViews
 
-class QuickEntry:Activity() {
+/** Private twin of [QuickEntry]. Only our own notification may ask for dictation. */
+class NoticeEntry:QuickEntry()
+
+open class QuickEntry:Activity() {
     override fun onCreate(state:Bundle?) {
         super.onCreate(state)
         val locked=getSystemService(KeyguardManager::class.java).isKeyguardLocked
@@ -21,6 +24,7 @@ class QuickEntry:Activity() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 putExtra("entryId",id)
                 putExtra("text",text)
+                putExtra("dictate",this@QuickEntry is NoticeEntry && intent.getBooleanExtra("dictate",false))
             })
         }
         finish()

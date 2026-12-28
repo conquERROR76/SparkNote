@@ -97,7 +97,7 @@ class OfflineDictator(private val context: Context) {
         val tryOnDevice = !forceStandard && lastPreferOffline && isOnDeviceSupported()
         if(lastPreferOffline && !tryOnDevice) {
             listening=false
-            errorMessage=if(lastEn) "On-device recognition is unavailable. Check your language pack or turn off offline mode." else "Cihaz içi tanıma kullanılamıyor. Dil paketini kontrol et veya çevrimdışı modu kapat."
+            errorMessage=tx("Cihaz içi tanıma kullanılamıyor. Dil paketini kontrol et veya çevrimdışı modu kapat.","On-device recognition is unavailable. Check your language pack or turn off offline mode.")
             return
         }
         val instance = runCatching {
@@ -109,11 +109,7 @@ class OfflineDictator(private val context: Context) {
         }.getOrNull()
 
         if (instance == null) {
-            errorMessage = if (lastEn) {
-                "Speech recognition service is unavailable on this device"
-            } else {
-                "Bu cihazda konuşma tanıma servisi kullanılamıyor"
-            }
+            errorMessage = tx("Bu cihazda konuşma tanıma servisi kullanılamıyor","Speech recognition service is unavailable on this device")
             listening = false
             return
         }
@@ -201,7 +197,7 @@ class OfflineDictator(private val context: Context) {
         }.onFailure {
             destroyRecognizer()
             listening = false
-            errorMessage = if (lastEn) "Could not start dictation" else "Dikte başlatılamadı"
+            errorMessage = tx("Dikte başlatılamadı","Could not start dictation")
         }
     }
 
@@ -229,27 +225,21 @@ class OfflineDictator(private val context: Context) {
 
     private fun mapError(error: Int, en: Boolean, offline: Boolean): String = when (error) {
         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-            if (en) "Microphone permission is required" else "Mikrofon izni gerekli"
+            tx("Mikrofon izni gerekli","Microphone permission is required")
         SpeechRecognizer.ERROR_AUDIO ->
-            if (en) "Audio capture error" else "Ses yakalama hatası"
+            tx("Ses yakalama hatası","Audio capture error")
         SpeechRecognizer.ERROR_NO_MATCH ->
-            if (en) "No speech recognized. Try again." else "Konuşma anlaşılamadı. Tekrar dene."
+            tx("Konuşma anlaşılamadı. Tekrar dene.","No speech recognized. Try again.")
         SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
-            if (en) "Listening timed out" else "Dinleme zaman aşımına uğradı"
+            tx("Dinleme zaman aşımına uğradı","Listening timed out")
         SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
-            if (en) "Network unavailable. Install an offline speech pack in system settings."
-            else "Ağ yok. Sistem ayarlarından çevrimdışı konuşma paketi indir."
+            tx("Ağ yok. Sistem ayarlarından çevrimdışı konuşma paketi indir.","Network unavailable. Install an offline speech pack in system settings.")
         SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
-            if (en) {
-                if (offline) "Offline language pack not installed for this language"
-                else "Selected language is not available"
-            } else {
-                if (offline) "Bu dil için çevrimdışı konuşma paketi yüklü değil"
-                else "Seçilen dil kullanılamıyor"
-            }
+            if (offline) tx("Bu dil için çevrimdışı konuşma paketi yüklü değil", "Offline language pack not installed for this language")
+            else tx("Seçilen dil kullanılamıyor", "Selected language is not available")
         SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
-            if (en) "Speech recognizer is busy" else "Konuşma tanıyıcı meşgul"
+            tx("Konuşma tanıyıcı meşgul","Speech recognizer is busy")
         else ->
-            if (en) "Dictation stopped (code $error)" else "Dikte durduruldu (kod $error)"
+            tx("Dikte durduruldu (kod {0})","Dictation stopped (code {0})", error)
     }
 }

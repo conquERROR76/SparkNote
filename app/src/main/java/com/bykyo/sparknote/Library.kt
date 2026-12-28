@@ -48,16 +48,19 @@ class Library(val context: Context) {
         lockedFolders=if(id in lockedFolders) lockedFolders-id else lockedFolders+id
         settings.edit().putStringSet("lockedFolders",lockedFolders.map { it.toString() }.toSet()).apply()
     }
-    var en by mutableStateOf(flag("en"))
-    var oled by mutableStateOf(flag("oled"))
-    fun flag(key: String) = settings.getBoolean(key, key == "auto" || key == "source")
+    val en get() = Lang.code != "tr"
+    fun flag(key: String) = settings.getBoolean(key, key == "auto" || key == "source" || key == "penOn")
     fun toggle(key: String, value: Boolean) {
         settings.edit().putBoolean(key,value).apply()
         appLock=flag("appLock")
-        en = flag("en")
-        oled = flag("oled")
     }
-    fun t(tr: String, english: String) = if (en) english else tr
+    fun setLanguage(code: String) {
+        Lang.select(context, code)
+        Alerts.restoreAll(context)
+        QuickInputWidget.refreshAll(context)
+        syncAppMode(context)
+    }
+    fun t(tr: String, english: String, vararg args: Any?) = tx(tr, english, *args)
     fun find(id: Long) = notes.find { it.id == id }
     fun newCapture(id:Long,key:String,text:String):Note {
         val folder=settings.getLong("route_$key",0)

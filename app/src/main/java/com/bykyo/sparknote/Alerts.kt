@@ -39,7 +39,6 @@ object Alerts {
 
     private const val PREFS_ALERTS = "sparknote_alerts"
     private const val PREFS_SETTINGS = "settings"
-    private const val KEY_EN = "en"
     private const val KEY_PINNED = "pinned_notes"
     private const val KEY_REMINDERS = "scheduled_reminders"
 
@@ -161,10 +160,9 @@ object Alerts {
         val nm = context.notificationManager() ?: return
         ensureChannels(context, nm)
 
-        val en = isEnglish(context)
-        val displayTitle = title.ifBlank { if (en) "Untitled Note" else "Başlıksız Not" }
-        val subtitle = if (en) "Pinned note — tap to open" else "Sabitlenen not — açmak için dokun"
-        val unpinLabel = if (en) "Unpin" else "Sabitlemeyi kaldır"
+        val displayTitle = title.ifBlank { tx("Başlıksız Not","Untitled Note") }
+        val subtitle = tx("Sabitlenen not — açmak için dokun","Pinned note — tap to open")
+        val unpinLabel = tx("Sabitlemeyi kaldır","Unpin")
 
         val openIntent = openNotePendingIntent(context, id, REQ_OPEN_PIN)
         val unpinIntent = receiverActionPendingIntent(context, ACTION_UNPIN, id, displayTitle, REQ_UNPIN)
@@ -198,11 +196,10 @@ object Alerts {
         val nm = context.notificationManager() ?: return
         ensureChannels(context, nm)
 
-        val en = isEnglish(context)
-        val displayTitle = title.ifBlank { if (en) "Untitled Note" else "Başlıksız Not" }
-        val header = if (en) "Note Reminder" else "Not Hatırlatıcısı"
-        val snoozeLabel = if (en) "Snooze 1h" else "1 saat ertele"
-        val doneLabel = if (en) "Done" else "Tamamlandı"
+        val displayTitle = title.ifBlank { tx("Başlıksız Not","Untitled Note") }
+        val header = tx("Not Hatırlatıcısı","Note Reminder")
+        val snoozeLabel = tx("1 saat ertele","Snooze 1h")
+        val doneLabel = tx("Tamamlandı","Done")
 
         val openIntent = openNotePendingIntent(context, id, REQ_OPEN_REMINDER)
         val snoozeIntent = receiverActionPendingIntent(context, ACTION_SNOOZE, id, displayTitle, REQ_SNOOZE)
@@ -233,31 +230,22 @@ object Alerts {
     }
 
     private fun ensureChannels(context: Context, nm: NotificationManager) {
-        val en = isEnglish(context)
 
         val pinnedChannel = NotificationChannel(
             CHANNEL_PINNED,
-            if (en) "Pinned Notes" else "Sabitlenen Notlar",
+            tx("Sabitlenen Notlar","Pinned Notes"),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = if (en) {
-                "Persistent notifications for pinned notes"
-            } else {
-                "Bildirim çubuğuna sabitlenen notlar"
-            }
+            description = tx("Bildirim çubuğuna sabitlenen notlar","Persistent notifications for pinned notes")
             setShowBadge(false)
         }
 
         val reminderChannel = NotificationChannel(
             CHANNEL_REMINDERS,
-            if (en) "Note Reminders" else "Not Hatırlatıcıları",
+            tx("Not Hatırlatıcıları","Note Reminders"),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = if (en) {
-                "Quick reminder alerts for your notes"
-            } else {
-                "Notlar için hızlı hatırlatıcı bildirimleri"
-            }
+            description = tx("Notlar için hızlı hatırlatıcı bildirimleri","Quick reminder alerts for your notes")
             enableVibration(true)
         }
 
@@ -324,10 +312,6 @@ object Alerts {
             if (!granted) return false
         }
         return true
-    }
-
-    private fun isEnglish(context: Context): Boolean {
-        return context.getSharedPreferences(PREFS_SETTINGS, 0).getBoolean(KEY_EN, false)
     }
 
     private fun Context.notificationManager(): NotificationManager? {
@@ -437,6 +421,7 @@ class AlertReceiver : BroadcastReceiver() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED -> {
                 Alerts.restoreAll(context)
+                syncAppMode(context)
             }
 
             Alerts.ACTION_REMIND -> {

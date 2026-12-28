@@ -79,7 +79,7 @@ fun Library.ReplayControls(note: Note, onRevert: ((Note) -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Action(
         icon = Icons.Rounded.SlowMotionVideo,
-        hint = t("Tekrar ve Zaman Makinesi", "Replay & Time Machine"),
+        hint = t("Tekrar ve Zaman Makinesi","Replay & Time Machine"),
         tint = Paper
     ) {
         open = true
@@ -175,11 +175,11 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                 ) { p ->
                     exportProgress = p.coerceIn(0f, 1f)
                 }
-                toast(t("MP4 kaydedildi", "MP4 saved"))
+                toast(t("MP4 kaydedildi","MP4 saved"))
             } catch (_: CancellationException) {
-                toast(t("Dışa aktarma iptal edildi", "Export cancelled"))
+                toast(t("Dışa aktarma iptal edildi","Export cancelled"))
             } catch (_: Throwable) {
-                toast(t("MP4 oluşturulamadı", "Could not export MP4"))
+                toast(t("MP4 oluşturulamadı","Could not export MP4"))
             } finally {
                 exporting = false
                 exportJob = null
@@ -226,7 +226,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = t("Tekrar & Zaman Makinesi", "Replay & Time Machine"),
+                            text = t("Tekrar & Zaman Makinesi","Replay & Time Machine"),
                             style = Heading.copy(fontSize = 18.sp, lineHeight = 22.sp),
                             color = Paper,
                             maxLines = 1,
@@ -242,7 +242,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                     }
                     Action(
                         icon = Icons.Rounded.Close,
-                        hint = t("Kapat", "Close"),
+                        hint = t("Kapat","Close"),
                         tint = Meta
                     ) { closeModal() }
                 }
@@ -281,17 +281,14 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                             )
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                text = t("Henüz tekrar kaydı yok", "No replay history yet"),
+                                text = t("Henüz tekrar kaydı yok","No replay history yet"),
                                 style = Body.copy(fontWeight = FontWeight.Bold),
                                 color = Paper,
                                 textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = t(
-                                    "Yazmaya veya çizmeye başladığında her adım otomatik kaydedilir. Boş bekleme süreleri yer kaplamaz.",
-                                    "Edits and strokes are logged automatically as you work. Idle time takes zero space."
-                                ),
+                                text = t("Yazmaya veya çizmeye başladığında her adım otomatik kaydedilir. Boş bekleme süreleri yer kaplamaz.","Edits and strokes are logged automatically as you work. Idle time takes zero space."),
                                 style = Body.copy(fontSize = 13.sp, lineHeight = 19.sp),
                                 color = Meta,
                                 textAlign = TextAlign.Center
@@ -352,10 +349,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = t(
-                                    "${timeline.actionCount} adım  ·  %$percent",
-                                    "${timeline.actionCount} actions  ·  $percent%"
-                                ),
+                                text = t("{0} adım  ·  %{1}","{0} actions  ·  {1}%", timeline.actionCount, percent),
                                 style = Small,
                                 color = Meta
                             )
@@ -388,7 +382,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Action(
                                     icon = Icons.Rounded.Replay,
-                                    hint = t("Başa sar", "Restart"),
+                                    hint = t("Başa sar","Restart"),
                                     tint = if (exporting) Meta else Paper
                                 ) {
                                     if (!exporting) {
@@ -398,7 +392,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                 }
                                 Action(
                                     icon = Icons.Rounded.SkipPrevious,
-                                    hint = t("Önceki adım", "Previous step"),
+                                    hint = t("Önceki adım","Previous step"),
                                     tint = if (exporting || tick <= 0f) Meta else Paper
                                 ) {
                                     if (!exporting) {
@@ -419,13 +413,13 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                 ) {
                                     Icon(
                                         imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                        contentDescription = if (playing) t("Duraklat", "Pause") else t("Oynat", "Play"),
-                                        tint = if (exporting) Meta else Ink
+                                        contentDescription = if (playing) t("Duraklat","Pause") else t("Oynat","Play"),
+                                        tint = if (exporting) Meta else OnGold
                                     )
                                 }
                                 Action(
                                     icon = Icons.Rounded.SkipNext,
-                                    hint = t("Sonraki adım", "Next step"),
+                                    hint = t("Sonraki adım","Next step"),
                                     tint = if (exporting || tick >= maxTick) Meta else Paper
                                 ) {
                                     if (!exporting) {
@@ -449,7 +443,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                         Text(
                                             text = "${factor.toInt()}x",
                                             style = Small.copy(fontWeight = FontWeight.Bold),
-                                            color = if (selected) Ink else Paper
+                                            color = if (selected) OnGold else Paper
                                         )
                                     }
                                 }
@@ -476,12 +470,9 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = if (sameAsCurrent) {
-                                            t("Güncel sürüm", "Current version")
+                                            t("Güncel sürüm","Current version")
                                         } else {
-                                            t(
-                                                "${frame.body.length} karakter · $frameStrokeCount çizgi",
-                                                "${frame.body.length} chars · $frameStrokeCount strokes"
-                                            )
+                                            t("{0} karakter · {1} çizgi","{0} chars · {1} strokes", frame.body.length, frameStrokeCount)
                                         },
                                         style = Small,
                                         color = if (sameAsCurrent) Meta else Paper,
@@ -490,7 +481,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                     )
                                 }
                                 Text(
-                                    text = t("Zaman Makinesi", "Time Machine"),
+                                    text = t("Zaman Makinesi","Time Machine"),
                                     style = Small.copy(fontWeight = FontWeight.Bold),
                                     color = Gold
                                 )
@@ -518,9 +509,9 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = if (sameAsCurrent) {
-                                        t("Geri dönmek için geçmiş bir ana kaydır", "Scrub to an earlier point to revert")
+                                        t("Geri dönmek için geçmiş bir ana kaydır","Scrub to an earlier point to revert")
                                     } else {
-                                        t("Bu Ana Geri Dön (%$percent)", "Revert to This Moment ($percent%)")
+                                        t("Bu Ana Geri Dön (%{0})","Revert to This Moment ({0}%)", percent)
                                     },
                                     style = Small.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                                     color = if (sameAsCurrent) Meta else Gold,
@@ -541,15 +532,12 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = t(
-                                            "MP4 dışa aktarılıyor… %${(exportProgress * 100).roundToInt()}",
-                                            "Exporting MP4… ${(exportProgress * 100).roundToInt()}%"
-                                        ),
+                                        text = t("MP4 dışa aktarılıyor… %{0}","Exporting MP4… {0}%", (exportProgress * 100).roundToInt()),
                                         style = Small,
                                         color = Gold
                                     )
                                     TextButton(onClick = { exportJob?.cancel() }) {
-                                        Text(t("İptal", "Cancel"), color = Danger)
+                                        Text(t("İptal","Cancel"), color = Danger)
                                     }
                                 }
                                 LinearProgressIndicator(
@@ -573,7 +561,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Gold,
-                                    contentColor = Ink
+                                    contentColor = OnGold
                                 )
                             ) {
                                 Icon(
@@ -583,7 +571,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = t("MP4 olarak dışa aktar (${speed.toInt()}x)", "Export MP4 (${speed.toInt()}x)"),
+                                    text = t("MP4 olarak dışa aktar ({0}x)","Export MP4 ({0}x)", speed.toInt()),
                                     style = Body.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 )
                             }
@@ -602,16 +590,13 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.History, null, tint = Gold, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(t("Zaman Makinesi Geri Dönüşü", "Time Machine Revert"))
+                    Text(t("Zaman Makinesi Geri Dönüşü","Time Machine Revert"))
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        t(
-                            "Not seçili andaki hâline geri yüklenecek. Mevcut hâlin de tekrar geçmişinde saklı kalır.",
-                            "The note will be restored to this point in time. Your current state stays preserved in replay history."
-                        ),
+                        t("Not seçili andaki hâline geri yüklenecek. Mevcut hâlin de tekrar geçmişinde saklı kalır.","The note will be restored to this point in time. Your current state stays preserved in replay history."),
                         style = Small,
                         color = Meta
                     )
@@ -624,7 +609,7 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                             .padding(10.dp)
                     ) {
                         Text(
-                            snapshot.title.ifBlank { t("Başlıksız", "Untitled") },
+                            snapshot.title.ifBlank { t("Başlıksız","Untitled") },
                             style = Body.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                             color = Paper,
                             maxLines = 1,
@@ -642,17 +627,14 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            t(
-                                "${snapshot.body.length} karakter · ${snapshot.sheet.lines.size} çizgi",
-                                "${snapshot.body.length} chars · ${snapshot.sheet.lines.size} strokes"
-                            ),
+                            t("{0} karakter · {1} çizgi","{0} chars · {1} strokes", snapshot.body.length, snapshot.sheet.lines.size),
                             style = Small,
                             color = Gold
                         )
                     }
                     TextButton(
                         onClick = {
-                            val copyTitle = "${snapshot.title.ifBlank { label(note) }} (${t("Zaman Makinesi", "Time Machine")})"
+                            val copyTitle = "${snapshot.title.ifBlank { label(note) }} (${t("Zaman Makinesi","Time Machine")})"
                             scope.launch {
                                 runCatching {
                                     val copy=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -660,14 +642,14 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                                     }
                                     save(copy)
                                     confirmRevert=null
-                                    toast(t("Geçmiş sürüm kopya olarak kaydedildi", "Historical snapshot saved as copy"))
-                                }.onFailure { toast(t("Ekler kopyalanamadı", "Could not copy attachments")) }
+                                    toast(t("Geçmiş sürüm kopya olarak kaydedildi","Historical snapshot saved as copy"))
+                                }.onFailure { toast(t("Ekler kopyalanamadı","Could not copy attachments")) }
                             }
                         }
                     ) {
                         Icon(Icons.Rounded.ContentCopy, null, tint = Gold, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(t("Bunun yerine yeni kopya olarak kaydet", "Save as a separate copy instead"), color = Gold)
+                        Text(t("Bunun yerine yeni kopya olarak kaydet","Save as a separate copy instead"), color = Gold)
                     }
                 }
             },
@@ -676,16 +658,16 @@ private fun Library.ReplayModal(note: Note, onRevert: ((Note) -> Unit)?, onDismi
                     onClick = {
                         confirmRevert = null
                         onRevert?.invoke(snapshot)
-                        toast(t("Seçili ana geri dönüldü", "Reverted to selected point"))
+                        toast(t("Seçili ana geri dönüldü","Reverted to selected point"))
                         closeModal()
                     }
                 ) {
-                    Text(t("Geri Dön", "Revert"), color = Gold, fontWeight = FontWeight.Bold)
+                    Text(t("Geri Dön","Revert"), color = Gold, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmRevert = null }) {
-                    Text(t("İptal", "Cancel"), color = Paper)
+                    Text(t("İptal","Cancel"), color = Paper)
                 }
             }
         )

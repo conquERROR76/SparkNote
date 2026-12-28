@@ -84,7 +84,7 @@ enum class StylusModel(
         bodyTop = Color(0xFFF3F4F8),
         bodyBottom = Color(0xFFD5D8E2),
         tipColor = Color(0xFF282A33),
-        accent = Gold
+        accent = BrandGold
     ),
     XIAOMI_FOCUS_PEN(
         id = "xiaomi_focus",
@@ -98,7 +98,7 @@ enum class StylusModel(
         bodyTop = Color(0xFF2C2E38),
         bodyBottom = Color(0xFF181920),
         tipColor = Color(0xFFD0D4E0),
-        accent = Gold
+        accent = BrandGold
     ),
     SAMSUNG_SPEN(
         id = "samsung_spen",
@@ -126,7 +126,7 @@ enum class StylusModel(
         bodyTop = Color(0xFFE2E6EE),
         bodyBottom = Color(0xFFC2C7D4),
         tipColor = Color(0xFF353844),
-        accent = Gold
+        accent = BrandGold
     ),
     LENOVO_PEN(
         id = "lenovo_pen",
@@ -140,7 +140,7 @@ enum class StylusModel(
         bodyTop = Color(0xFF383C48),
         bodyBottom = Color(0xFF20222A),
         tipColor = Color(0xFF181920),
-        accent = Gold
+        accent = BrandGold
     ),
     GENERIC(
         id = "generic",
@@ -154,7 +154,7 @@ enum class StylusModel(
         bodyTop = Color(0xFF31313D),
         bodyBottom = Color(0xFF1D1D25),
         tipColor = Color(0xFFA0A0AE),
-        accent = Gold
+        accent = BrandGold
     );
 
     companion object {
@@ -299,15 +299,15 @@ internal fun Library.StylusSettings() {
     var activeEditButton by remember { mutableIntStateOf(0) } // 1 or 2 for quick popup
 
     val options = listOf(
-        t("Silgi", "Eraser"),
-        t("Geri al", "Undo"),
-        t("Renk değiştir", "Cycle color"),
-        t("Yinele", "Redo"),
-        t("Çizim modu", "Drawing mode"),
-        t("Kement", "Lasso"),
-        t("Akıllı şekil", "Smart shapes"),
-        t("Kaydırma (El)", "Pan / Hand"),
-        t("El yazısı ara", "Handwriting search")
+        t("Silgi","Eraser"),
+        t("Geri al","Undo"),
+        t("Renk değiştir","Cycle color"),
+        t("Yinele","Redo"),
+        t("Çizim modu","Drawing mode"),
+        t("Kement","Lasso"),
+        t("Akıllı şekil","Smart shapes"),
+        t("Kaydırma (El)","Pan / Hand"),
+        t("El yazısı ara","Handwriting search")
     )
 
     var action1 by remember { mutableIntStateOf(settings.getInt("pen1", 0).coerceIn(0, options.lastIndex)) }
@@ -333,7 +333,7 @@ internal fun Library.StylusSettings() {
                     Icon(Icons.Rounded.Edit, null, tint = Gold, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        if (en) activeModel.labelEn else activeModel.labelTr,
+                        tx(activeModel.labelTr, activeModel.labelEn),
                         style = Small.copy(fontWeight = FontWeight.Bold),
                         color = Paper,
                         maxLines = 1,
@@ -344,7 +344,7 @@ internal fun Library.StylusSettings() {
                 }
                 DropdownMenu(modelMenu, { modelMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text(t("Otomatik algıla", "Auto-detect"), color = Gold) },
+                        text = { Text(t("Otomatik algıla","Auto-detect"), color = Gold) },
                         onClick = {
                             manualModelId = null
                             settings.edit().remove("stylus_model").apply()
@@ -354,7 +354,7 @@ internal fun Library.StylusSettings() {
                     )
                     StylusModel.entries.forEach { m ->
                         DropdownMenuItem(
-                            text = { Text(if (en) m.labelEn else m.labelTr) },
+                            text = { Text(tx(m.labelTr, m.labelEn)) },
                             onClick = {
                                 manualModelId = m.id
                                 settings.edit().putString("stylus_model", m.id).apply()
@@ -365,21 +365,15 @@ internal fun Library.StylusSettings() {
                 }
             }
             Spacer(Modifier.weight(1f))
-            Action(Icons.Rounded.Refresh, t("Kalemi yeniden tara", "Re-scan stylus"), Meta) { refreshTick++ }
+            Action(Icons.Rounded.Refresh, t("Kalemi yeniden tara","Re-scan stylus"), Meta) { refreshTick++ }
         }
 
         // Status subtitle
         Text(
             when {
-                manualModelId != null -> t("Manuel seçili kalem profili", "Manually selected stylus profile")
-                detected.liveConnected -> t(
-                    "Bağlı kalem algılandı ✓" + (detected.rawName?.let { " ($it)" } ?: ""),
-                    "Connected stylus detected ✓" + (detected.rawName?.let { " ($it)" } ?: "")
-                )
-                else -> t(
-                    "Cihaz profiliyle eşleştirildi · Kalemi bağlayınca otomatik tanınır",
-                    "Matched to device profile · Auto-updates when pen connects"
-                )
+                manualModelId != null -> t("Manuel seçili kalem profili","Manually selected stylus profile")
+                detected.liveConnected -> t("Bağlı kalem algılandı ✓","Connected stylus detected ✓") + (detected.rawName?.let { " ($it)" } ?: "")
+                else -> t("Cihaz profiliyle eşleştirildi · Kalemi bağlayınca otomatik tanınır","Matched to device profile · Auto-updates when pen connects")
             },
             style = Small,
             color = if (detected.liveConnected && manualModelId == null) Gold else Meta
@@ -409,7 +403,7 @@ internal fun Library.StylusSettings() {
             ) {
                 StylusCalloutPill(
                     badge = "1",
-                    buttonName = if (en) activeModel.btn1En else activeModel.btn1Tr,
+                    buttonName = tx(activeModel.btn1Tr, activeModel.btn1En),
                     actionName = options[action1],
                     keyCode = key1,
                     modifier = Modifier.weight(1f),
@@ -418,7 +412,7 @@ internal fun Library.StylusSettings() {
                 if (activeModel.buttonCount >= 2) {
                     StylusCalloutPill(
                         badge = "2",
-                        buttonName = if (en) activeModel.btn2En else activeModel.btn2Tr,
+                        buttonName = tx(activeModel.btn2Tr, activeModel.btn2En),
                         actionName = options[action2],
                         keyCode = key2,
                         modifier = Modifier.weight(1f),
@@ -434,8 +428,8 @@ internal fun Library.StylusSettings() {
         val idx = activeEditButton
         val currentAction = if (idx == 1) action1 else action2
         val currentKey = if (idx == 1) key1 else key2
-        val btnTitle = if (idx == 1) (if (en) activeModel.btn1En else activeModel.btn1Tr)
-        else (if (en) activeModel.btn2En else activeModel.btn2Tr)
+        val btnTitle = if (idx == 1) tx(activeModel.btn1Tr, activeModel.btn1En)
+        else tx(activeModel.btn2Tr, activeModel.btn2En)
 
         AlertDialog(
             onDismissRequest = { activeEditButton = 0 },
@@ -448,7 +442,7 @@ internal fun Library.StylusSettings() {
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(t("Bu tuşa basınca ne yapsın?", "Action when pressed:"), style = Small, color = Meta)
+                    Text(t("Bu tuşa basınca ne yapsın?","Action when pressed:"), style = Small, color = Meta)
                     options.forEachIndexed { optIdx, label ->
                         val selected = optIdx == currentAction
                         Row(
@@ -481,15 +475,15 @@ internal fun Library.StylusSettings() {
                         }
                     ) {
                         Text(
-                            if (currentKey == 0) t("Donanım tuş kodunu algıla", "Bind hardware key code")
-                            else t("Tuş kodu: #$currentKey (Değiştir)", "Key code: #$currentKey (Change)"),
+                            if (currentKey == 0) t("Donanım tuş kodunu algıla","Bind hardware key code")
+                            else t("Tuş kodu: #{0} (Değiştir)","Key code: #{0} (Change)", currentKey),
                             color = Gold
                         )
                     }
                 }
             },
             confirmButton = {
-                TextButton({ activeEditButton = 0 }) { Text(t("Kapat", "Close")) }
+                TextButton({ activeEditButton = 0 }) { Text(t("Kapat","Close")) }
             }
         )
     }
@@ -501,23 +495,23 @@ internal fun Library.StylusSettings() {
                 if (idx == 1) key1 = code else key2 = code
                 settings.edit().putInt("key$idx", code).apply()
                 listen = 0
-                toast(t("Kalem tuşu kaydedildi (#$code)", "Pen button bound (#$code)"))
+                toast(t("Kalem tuşu kaydedildi (#{0})","Pen button bound (#{0})", code))
             }
             onDispose { activity.keyListener = null }
         }
         AlertDialog(
             onDismissRequest = { listen = 0 },
-            title = { Text(t("Kalem tuşuna bas", "Press the pen button")) },
-            text = { Text(t("Kalemindeki fiziksel tuşa bir kez bas. Android tuş kodunu iletirse otomatik tanınır.", "Press the physical button on your stylus once. It will be captured automatically.")) },
+            title = { Text(t("Kalem tuşuna bas","Press the pen button")) },
+            text = { Text(t("Kalemindeki fiziksel tuşa bir kez bas. Android tuş kodunu iletirse otomatik tanınır.","Press the physical button on your stylus once. It will be captured automatically.")) },
             confirmButton = {
                 TextButton({
                     if (idx == 1) key1 = 0 else key2 = 0
                     settings.edit().remove("key$idx").apply()
                     listen = 0
-                }) { Text(t("Varsayılana dön", "Reset")) }
+                }) { Text(t("Varsayılana dön","Reset")) }
             },
             dismissButton = {
-                TextButton({ listen = 0 }) { Text(t("İptal", "Cancel")) }
+                TextButton({ listen = 0 }) { Text(t("İptal","Cancel")) }
             }
         )
     }
@@ -548,7 +542,7 @@ private fun StylusCalloutPill(
                 .background(Gold),
             contentAlignment = Alignment.Center
         ) {
-            Text(badge, style = Small.copy(fontWeight = FontWeight.Bold), color = Ink)
+            Text(badge, style = Small.copy(fontWeight = FontWeight.Bold), color = OnGold)
         }
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
@@ -641,7 +635,7 @@ private fun StylusGraphic(model: StylusModel, modifier: Modifier = Modifier) {
         val btnW = 28.dp.toPx()
         val btnH = 5.5.dp.toPx()
         drawRoundRect(
-            color = model.accent,
+            color = if (model.accent == BrandGold) Gold else model.accent,
             topLeft = Offset(btn1X - btnW / 2f, cy - halfThick - 3.dp.toPx()),
             size = Size(btnW, btnH),
             cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
@@ -660,7 +654,7 @@ private fun StylusGraphic(model: StylusModel, modifier: Modifier = Modifier) {
         if (model.buttonCount >= 2) {
             val btn2X = w * 0.50f
             drawRoundRect(
-                color = model.accent,
+                color = if (model.accent == BrandGold) Gold else model.accent,
                 topLeft = Offset(btn2X - btnW / 2f, cy - halfThick - 3.dp.toPx()),
                 size = Size(btnW, btnH),
                 cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())

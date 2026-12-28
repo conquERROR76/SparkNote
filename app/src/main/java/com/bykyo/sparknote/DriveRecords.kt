@@ -1,4 +1,4 @@
-﻿package com.bykyo.sparknote
+package com.bykyo.sparknote
 
 import java.io.*
 import javax.crypto.Mac
@@ -13,7 +13,7 @@ internal fun resolveDriveTree(items:List<DriveRevision>):DrivePlan {
     val known=items.associateBy {it.hash}
     val children=items.groupBy {it.parent}
     if(known.size!=items.size || items.any {it.parent!="0" && it.parent !in known})
-        throw DriveStop("Eksik Drive geçmişi. Yerel notlar korunuyor.")
+        throw DriveStop(tx("Eksik Drive geçmişi. Yerel notlar korunuyor.","Drive history is incomplete. Local notes are kept."))
     val pending=ArrayDeque<String>()
     pending.add("0")
     var visited=0
@@ -27,7 +27,7 @@ internal fun resolveDriveTree(items:List<DriveRevision>):DrivePlan {
             visited++
         }
     }
-    if(visited!=items.size) throw DriveStop("Geçersiz sürüm zinciri.")
+    if(visited!=items.size) throw DriveStop(tx("Geçersiz sürüm zinciri.","Invalid version chain."))
     return DrivePlan(leaves.first(),leaves.drop(1))
 }
 
@@ -46,7 +46,7 @@ internal class DriveRecords(private val api:AppFiles,root:ByteArray,private val 
     }
     private fun get(name:String):ByteArray {
         checkActive()
-        val id=files[name]?:throw DriveStop("Eksik Drive parçası. Yerel kayıt değiştirilmedi.")
+        val id=files[name]?:throw DriveStop(tx("Eksik Drive parçası. Yerel kayıt değiştirilmedi.","A Drive part is missing. The local record was not changed."))
         return Portable.crypt(encryption,api.read(id),name,false)
     }
     fun unlock(allowNew:Boolean) {
@@ -55,7 +55,7 @@ internal class DriveRecords(private val api:AppFiles,root:ByteArray,private val 
             files.putAll(api.list())
         }
         if(files.keys.filter {it.startsWith("sn5.key.")}!=listOf(marker))
-            throw DriveStop("Drive parolası eşleşmedi veya kasa eksik. Hiçbir not silinmedi.")
+            throw DriveStop(tx("Drive parolası eşleşmedi veya kasa eksik. Hiçbir not silinmedi.","The Drive password did not match or the vault is incomplete. No notes were deleted."))
         require(get(marker).contentEquals(byteArrayOf(5)))
     }
     fun revisions():List<DriveRevision> = files.keys.filter {it.startsWith("sn5.r.")}.map {name->

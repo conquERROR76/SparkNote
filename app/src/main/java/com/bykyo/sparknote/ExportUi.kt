@@ -120,12 +120,12 @@ fun Library.ExportControls(note: Note) {
                 }
             }.onSuccess {
                 toast(
-                    if (mediaFile != null) t("Medya dışa aktarıldı", "Media exported")
-                    else t("${options.format.label} dışa aktarıldı", "${options.format.label} exported")
+                    if (mediaFile != null) t("Medya dışa aktarıldı","Media exported")
+                    else t("{0} dışa aktarıldı","{0} exported", options.format.label)
                 )
                 sheetOpen = false
             }.onFailure {
-                toast(t("Dışa aktarma başarısız oldu", "Export failed"))
+                toast(t("Dışa aktarma başarısız oldu","Export failed"))
             }
             busy = false
         }
@@ -154,19 +154,13 @@ fun Library.ExportControls(note: Note) {
                 }
             }.onSuccess { res ->
                 val msg = when (action) {
-                    TreeExportAction.FOLDER_MD -> t(
-                        "${res.exportedNotes} not (.md) dışa aktarıldı",
-                        "Exported ${res.exportedNotes} notes (.md)"
-                    )
-                    TreeExportAction.ALL_MEDIA -> t(
-                        "${res.exportedMedia} medya dosyası aktarıldı",
-                        "Exported ${res.exportedMedia} media files"
-                    )
+                    TreeExportAction.FOLDER_MD -> t("{0} not (.md) dışa aktarıldı","Exported {0} notes (.md)", res.exportedNotes)
+                    TreeExportAction.ALL_MEDIA -> t("{0} medya dosyası aktarıldı","Exported {0} media files", res.exportedMedia)
                 }
                 toast(msg)
                 sheetOpen = false
             }.onFailure {
-                toast(t("Klasöre aktarma başarısız oldu", "Folder export failed"))
+                toast(t("Klasöre aktarma başarısız oldu","Folder export failed"))
             }
             busy = false
         }
@@ -174,7 +168,7 @@ fun Library.ExportControls(note: Note) {
 
     Action(
         icon = Icons.Rounded.IosShare,
-        hint = t("Dışa aktar", "Export"),
+        hint = t("Dışa aktar","Export"),
         tint = if (sheetOpen || busy) Gold else Paper
     ) {
         if (!busy) { if(lockedFolders.isNotEmpty() && !host.access.unlocked) host.access.verify {sheetOpen=true} else sheetOpen=true }
@@ -202,23 +196,23 @@ fun Library.ExportControls(note: Note) {
                     // Header
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(t("Dışa aktar", "Export"), style = Heading.copy(fontSize = 22.sp))
+                            Text(t("Dışa aktar","Export"), style = Heading.copy(fontSize = 22.sp))
                             Text(label(note), style = Small, color = Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (busy) {
                             CircularProgressIndicator(Modifier.size(22.dp), color = Gold, strokeWidth = 2.5.dp)
                             Spacer(Modifier.width(8.dp))
                         }
-                        Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta) {
+                        Action(Icons.Rounded.Close, t("Kapat","Close"), Meta) {
                             if (!busy) sheetOpen = false
                         }
                     }
 
                     // Mode tabs
                     val tabs = listOf(
-                        t("Belge", "Document"),
-                        t("Klasör MD", "Folder MD"),
-                        t("Medya", "Media")
+                        t("Belge","Document"),
+                        t("Klasör MD","Folder MD"),
+                        t("Medya","Media")
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         tabs.forEachIndexed { idx, title ->
@@ -234,7 +228,7 @@ fun Library.ExportControls(note: Note) {
                             ) {
                                 Text(
                                     title,
-                                    color = if (selected) Ink else Paper,
+                                    color = if (selected) OnGold else Paper,
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -246,7 +240,7 @@ fun Library.ExportControls(note: Note) {
                     when (tab) {
                         0 -> {
                             // Format selector
-                            ExportSectionTitle(t("Format", "Format"))
+                            ExportSectionTitle(t("Format","Format"))
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -264,15 +258,15 @@ fun Library.ExportControls(note: Note) {
 
                             // Theme selector for visual formats
                             if (fmt in setOf(ExportFormat.PDF, ExportFormat.HTML, ExportFormat.PNG, ExportFormat.JPG, ExportFormat.ZIP)) {
-                                ExportSectionTitle(t("Tema", "Theme"))
+                                ExportSectionTitle(t("Tema","Theme"))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ExportChip(
-                                        text = t("Açık", "Light"),
+                                        text = t("Açık","Light"),
                                         selected = options.theme == ExportTheme.LIGHT,
                                         enabled = !busy
                                     ) { options = options.copy(theme = ExportTheme.LIGHT) }
                                     ExportChip(
-                                        text = t("Koyu (bykyo)", "Dark (bykyo)"),
+                                        text = t("Koyu (bykyo)","Dark (bykyo)"),
                                         selected = options.theme == ExportTheme.DARK,
                                         enabled = !busy
                                     ) { options = options.copy(theme = ExportTheme.DARK) }
@@ -281,7 +275,7 @@ fun Library.ExportControls(note: Note) {
 
                             // Page layout options for PDF & DOCX
                             if (fmt == ExportFormat.PDF || fmt == ExportFormat.DOCX) {
-                                ExportSectionTitle(t("Sayfa düzeni", "Page layout"))
+                                ExportSectionTitle(t("Sayfa düzeni","Page layout"))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     PdfPageSize.entries.forEach { sz ->
                                         ExportChip(
@@ -293,9 +287,9 @@ fun Library.ExportControls(note: Note) {
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(
-                                        PdfMargin.NARROW to t("Dar boşluk", "Narrow"),
-                                        PdfMargin.NORMAL to t("Normal", "Normal"),
-                                        PdfMargin.WIDE to t("Geniş boşluk", "Wide")
+                                        PdfMargin.NARROW to t("Dar boşluk","Narrow"),
+                                        PdfMargin.NORMAL to t("Normal","Normal"),
+                                        PdfMargin.WIDE to t("Geniş boşluk","Wide")
                                     ).forEach { (m, labelText) ->
                                         ExportChip(
                                             text = labelText,
@@ -308,7 +302,7 @@ fun Library.ExportControls(note: Note) {
 
                             // DPI / Quality for PDF, PNG, JPG, DOCX
                             if (fmt in setOf(ExportFormat.PDF, ExportFormat.PNG, ExportFormat.JPG, ExportFormat.DOCX)) {
-                                ExportSectionTitle(t("Kalite / DPI", "Quality / DPI"))
+                                ExportSectionTitle(t("Kalite / DPI","Quality / DPI"))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ExportDpi.entries.forEach { d ->
                                         ExportChip(
@@ -323,7 +317,7 @@ fun Library.ExportControls(note: Note) {
                             HorizontalDivider(color = Line)
 
                             // Filters
-                            ExportSectionTitle(t("Filtreler ve seçenekler", "Filters & options"))
+                            ExportSectionTitle(t("Filtreler ve seçenekler","Filters & options"))
                             ExportFilterSwitches(
                                 note = note,
                                 options = options,
@@ -335,16 +329,16 @@ fun Library.ExportControls(note: Note) {
                             Button(
                                 onClick = {
                                     pendingSingleMedia = null
-                                    val fileName = suggestedFileName(note, fmt, t("Not", "Note"))
+                                    val fileName = suggestedFileName(note, fmt, t("Not","Note"))
                                     createDocLauncher.launch(CreateDocumentRequest(fmt.mimeType, fileName))
                                 },
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().height(52.dp),
                                 shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                             ) {
                                 Text(
-                                    t("${fmt.label} olarak kaydet", "Export as ${fmt.label}"),
+                                    t("{0} olarak kaydet","Export as {0}", fmt.label),
                                     style = MaterialTheme.typography.labelLarge
                                 )
                             }
@@ -353,15 +347,12 @@ fun Library.ExportControls(note: Note) {
                         1 -> {
                             // Folder MD (Obsidian) export
                             Text(
-                                t(
-                                    "Seçilen klasör ve alt klasörlerdeki tüm notları [[bağlantı]], #etiket ve YAML frontmatter uyumlu .md dosyaları olarak aktarır.",
-                                    "Exports all notes in the selected folder and subfolders as Obsidian-ready .md files with [[links]], #tags, and YAML frontmatter."
-                                ),
+                                t("Seçilen klasör ve alt klasörlerdeki tüm notları [[bağlantı]], #etiket ve YAML frontmatter uyumlu .md dosyaları olarak aktarır.","Exports all notes in the selected folder and subfolders as Obsidian-ready .md files with [[links]], #tags, and YAML frontmatter."),
                                 style = Small,
                                 color = Meta
                             )
 
-                            ExportSectionTitle(t("Kaynak klasör", "Source folder"))
+                            ExportSectionTitle(t("Kaynak klasör","Source folder"))
                             val containers = remember(notes) {
                                 notes.filter { it.trash == 0L && it.kind != Kind.PAGE }
                                     .sortedBy { it.title.lowercase() }
@@ -375,7 +366,7 @@ fun Library.ExportControls(note: Note) {
                             ) {
                                 FolderPickRow(
                                     icon = Icons.Rounded.FolderOpen,
-                                    title = t("Tüm notlar (Ana dizin)", "All notes (Root)"),
+                                    title = t("Tüm notlar (Ana dizin)","All notes (Root)"),
                                     selected = selectedFolderId == 0L,
                                     enabled = !busy
                                 ) { selectedFolderId = 0L }
@@ -391,7 +382,7 @@ fun Library.ExportControls(note: Note) {
                                 }
                             }
 
-                            ExportSectionTitle(t("Aktarım seçenekleri", "Export options"))
+                            ExportSectionTitle(t("Aktarım seçenekleri","Export options"))
                             ExportFilterSwitches(
                                 note = note,
                                 options = options,
@@ -408,10 +399,10 @@ fun Library.ExportControls(note: Note) {
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().height(52.dp),
                                 shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                             ) {
                                 Text(
-                                    t("Hedef klasör seç ve .md aktar", "Choose folder & export .md"),
+                                    t("Hedef klasör seç ve .md aktar","Choose folder & export .md"),
                                     style = MaterialTheme.typography.labelLarge
                                 )
                             }
@@ -432,17 +423,14 @@ fun Library.ExportControls(note: Note) {
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        t("Bu notta dışa aktarılacak fotoğraf veya ses kaydı yok.", "No photos or audio recordings in this note."),
+                                        t("Bu notta dışa aktarılacak fotoğraf veya ses kaydı yok.","No photos or audio recordings in this note."),
                                         color = Meta,
                                         style = Body.copy(fontSize = 14.sp)
                                     )
                                 }
                             } else {
                                 Text(
-                                    t(
-                                        "${images.size} fotoğraf  ·  ${audios.size} ses kaydı",
-                                        "${images.size} photos  ·  ${audios.size} audio files"
-                                    ),
+                                    t("{0} fotoğraf  ·  {1} ses kaydı","{0} photos  ·  {1} audio files", images.size, audios.size),
                                     style = Small,
                                     color = Meta
                                 )
@@ -455,16 +443,16 @@ fun Library.ExportControls(note: Note) {
                                     enabled = !busy,
                                     modifier = Modifier.fillMaxWidth().height(52.dp),
                                     shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                                 ) {
                                     Text(
-                                        t("Tüm medyayı klasöre aktar", "Export all media to folder"),
+                                        t("Tüm medyayı klasöre aktar","Export all media to folder"),
                                         style = MaterialTheme.typography.labelLarge
                                     )
                                 }
 
                                 if (images.isNotEmpty()) {
-                                    ExportSectionTitle(t("Fotoğraflar", "Photos"))
+                                    ExportSectionTitle(t("Fotoğraflar","Photos"))
                                     Column(
                                         Modifier.fillMaxWidth().clip(Round).background(Lift)
                                     ) {
@@ -474,7 +462,7 @@ fun Library.ExportControls(note: Note) {
                                                 file = file,
                                                 isAudio = false,
                                                 enabled = !busy,
-                                                hint = t("Kaydet", "Save")
+                                                hint = t("Kaydet","Save")
                                             ) {
                                                 pendingSingleMedia = file.name
                                                 createDocLauncher.launch(CreateDocumentRequest(mediaMimeType(file.name), file.name))
@@ -484,7 +472,7 @@ fun Library.ExportControls(note: Note) {
                                 }
 
                                 if (audios.isNotEmpty()) {
-                                    ExportSectionTitle(t("Ses kayıtları", "Audio recordings"))
+                                    ExportSectionTitle(t("Ses kayıtları","Audio recordings"))
                                     Column(
                                         Modifier.fillMaxWidth().clip(Round).background(Lift)
                                     ) {
@@ -494,7 +482,7 @@ fun Library.ExportControls(note: Note) {
                                                 file = file,
                                                 isAudio = true,
                                                 enabled = !busy,
-                                                hint = t("Kaydet", "Save")
+                                                hint = t("Kaydet","Save")
                                             ) {
                                                 pendingSingleMedia = file.name
                                                 createDocLauncher.launch(CreateDocumentRequest(mediaMimeType(file.name), file.name))
@@ -535,7 +523,7 @@ private fun ExportChip(
     ) {
         Text(
             text,
-            color = if (selected) Ink else Paper,
+            color = if (selected) OnGold else Paper,
             style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp)
         )
     }
@@ -551,7 +539,7 @@ private fun Library.ExportFilterSwitches(
 ) {
     Column(Modifier.fillMaxWidth().clip(Round).background(Lift).padding(horizontal = 14.dp, vertical = 4.dp)) {
         FilterSwitchRow(
-            title = t("Fotoğrafları yok say", "Ignore photos"),
+            title = t("Fotoğrafları yok say","Ignore photos"),
             subtitle = if (note.images.isNotEmpty()) "${note.images.size}" else null,
             checked = options.ignoreImages,
             enabled = enabled
@@ -560,7 +548,7 @@ private fun Library.ExportFilterSwitches(
         HorizontalDivider(color = Line)
 
         FilterSwitchRow(
-            title = t("Ses kaydı bloklarını gizle", "Hide audio blocks"),
+            title = t("Ses kaydı bloklarını gizle","Hide audio blocks"),
             subtitle = if (note.audio.isNotEmpty()) "${note.audio.size}" else null,
             checked = options.hideAudio,
             enabled = enabled
@@ -569,7 +557,7 @@ private fun Library.ExportFilterSwitches(
         HorizontalDivider(color = Line)
 
         FilterSwitchRow(
-            title = t("Çizimleri dahil et", "Include drawings"),
+            title = t("Çizimleri dahil et","Include drawings"),
             subtitle = if (note.sheet.lines.isNotEmpty()) "${note.sheet.lines.size}" else null,
             checked = options.includeDrawing,
             enabled = enabled
@@ -578,7 +566,7 @@ private fun Library.ExportFilterSwitches(
         if (showFrontmatter) {
             HorizontalDivider(color = Line)
             FilterSwitchRow(
-                title = t("Obsidian frontmatter", "Obsidian frontmatter"),
+                title = t("Obsidian frontmatter","Obsidian frontmatter"),
                 subtitle = null,
                 checked = options.obsidianFrontmatter,
                 enabled = enabled

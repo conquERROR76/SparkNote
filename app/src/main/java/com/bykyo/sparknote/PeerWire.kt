@@ -481,7 +481,7 @@ internal object PeerTransfer {
         val permTag = if (offer.permission == PeerPermission.READ_ONLY) "RO" else "COPY"
         val provenanceLine = "Peer:$safeDeviceName · src:${offer.sourceNoteId} · v${offer.sourceVersion} · $permTag · $timeLabel"
 
-        val baseTitle = noteMeta.optString("title", "").ifBlank { library.t("Paylaşılan not", "Shared note") }
+        val baseTitle = noteMeta.optString("title", "").ifBlank { library.t("Paylaşılan not","Shared note") }
         val finalTitle = if (offer.permission == PeerPermission.READ_ONLY) "$baseTitle [RO]" else baseTitle
         val sheet = Sheet(
             light = noteMeta.optBoolean("light", false),

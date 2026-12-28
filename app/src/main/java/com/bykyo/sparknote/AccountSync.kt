@@ -1,4 +1,4 @@
-﻿package com.bykyo.sparknote
+package com.bykyo.sparknote
 
 import android.util.Base64
 import androidx.compose.runtime.*
@@ -79,13 +79,13 @@ internal class AccountSync(private val lib:Library) {
         catch(e:Exception) {status=message(e)}
     }
     fun message(e:Throwable)=when((e as? ServiceError)?.status) {
-        401->"Oturum geçersiz veya bilgiler yanlış. Tekrar giriş yap."
-        403->"Sunucuda yeni kayıt kapalı."
-        409->"Kullanıcı adı alınmış veya sürüm değişti. Yeniden dene."
-        413->"Not veya hesap depolama sınırını aşıyor."
-        429->"Çok fazla deneme. Bir dakika bekle."
-        else->if(e is IllegalArgumentException) "Sunucu, kullanıcı adı veya parolayı kontrol et."
-            else "Eşitleme tamamlanamadı. Bağlantıyı ve sunucuyu kontrol et."
+        401->tx("Oturum geçersiz veya bilgiler yanlış. Tekrar giriş yap.","Session expired or wrong details. Sign in again.")
+        403->tx("Sunucuda yeni kayıt kapalı.","New sign-ups are closed on this server.")
+        409->tx("Kullanıcı adı alınmış veya sürüm değişti. Yeniden dene.","Username is taken or the version changed. Try again.")
+        413->tx("Not veya hesap depolama sınırını aşıyor.","The note or account exceeds the storage limit.")
+        429->tx("Çok fazla deneme. Bir dakika bekle.","Too many attempts. Wait a minute.")
+        else->if(e is IllegalArgumentException) tx("Sunucu, kullanıcı adı veya parolayı kontrol et.","Check the server, username or password.")
+            else tx("Eşitleme tamamlanamadı. Bağlantıyı ve sunucuyu kontrol et.","Sync did not finish. Check the connection and the server.")
     }
     suspend fun sync()=withContext(Dispatchers.IO) {
         mutex.withLock {
@@ -160,7 +160,7 @@ internal class AccountSync(private val lib:Library) {
                 incomplete?.let {throw it}
             } finally { if(refresh) withContext(NonCancellable) {lib.refreshLibrary()} }
             val time=java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm"))
-            status="$time · $changes değişiklik"+if(conflicts>0) " · $conflicts yerel kopya" else ""
+            status=tx("{0} · {1} değişiklik","{0} · {1} changes", time, changes)+if(conflicts>0) tx(" · {0} yerel kopya"," · {0} local copies", conflicts) else ""
             prefs.edit().putString("last",status).apply()
         }
     }

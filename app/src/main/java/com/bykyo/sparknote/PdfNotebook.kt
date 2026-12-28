@@ -280,8 +280,8 @@ internal object PdfNotebookStore {
         val cleanTitle = doc.displayName
             .removeSuffix(".pdf")
             .removeSuffix(".PDF")
-            .ifBlank { library.t("PDF Defteri", "PDF Notebook") }
-        val pageLabel = library.t("PDF · ${doc.pageCount} sayfa", "PDF · ${doc.pageCount} pages")
+            .ifBlank { library.t("PDF Defteri","PDF Notebook") }
+        val pageLabel = library.t("PDF · {0} sayfa","PDF · {0} pages", doc.pageCount)
         val note = Note(
             id = noteId,
             kind = Kind.PAGE,
@@ -584,7 +584,7 @@ internal fun Library.PdfPageNavigatorBar(
     ) {
         Icon(
             Icons.Rounded.NavigateBefore,
-            contentDescription = t("Önceki sayfa", "Previous page"),
+            contentDescription = t("Önceki sayfa","Previous page"),
             tint = if (currentPage > 0) Paper else Meta,
             modifier = Modifier
                 .size(30.dp)
@@ -603,7 +603,7 @@ internal fun Library.PdfPageNavigatorBar(
         )
         Icon(
             Icons.Rounded.NavigateNext,
-            contentDescription = t("Sonraki sayfa", "Next page"),
+            contentDescription = t("Sonraki sayfa","Next page"),
             tint = if (currentPage < doc.pageCount - 1) Paper else Meta,
             modifier = Modifier
                 .size(30.dp)
@@ -615,7 +615,7 @@ internal fun Library.PdfPageNavigatorBar(
         )
         Icon(
             Icons.Rounded.PictureAsPdf,
-            contentDescription = t("PDF seçenekleri", "PDF options"),
+            contentDescription = t("PDF seçenekleri","PDF options"),
             tint = Gold,
             modifier = Modifier
                 .size(30.dp)
@@ -628,7 +628,7 @@ internal fun Library.PdfPageNavigatorBar(
     if (pickerOpen) {
         AlertDialog(
             onDismissRequest = { pickerOpen = false },
-            title = { Text(t("Sayfaya git", "Go to page"), style = Body.copy(fontWeight = FontWeight.Bold)) },
+            title = { Text(t("Sayfaya git","Go to page"), style = Body.copy(fontWeight = FontWeight.Bold)) },
             text = {
                 LazyColumn(
                     modifier = Modifier
@@ -652,9 +652,9 @@ internal fun Library.PdfPageNavigatorBar(
                         ) {
                             Text(
                                 text = if (rect.blank) {
-                                    t("Sayfa ${rect.pageIndex + 1} · Boş not sayfası", "Page ${rect.pageIndex + 1} · Blank page")
+                                    t("Sayfa {0} · Boş not sayfası","Page {0} · Blank page", rect.pageIndex + 1)
                                 } else {
-                                    t("Sayfa ${rect.pageIndex + 1}", "Page ${rect.pageIndex + 1}")
+                                    t("Sayfa {0}","Page {0}", rect.pageIndex + 1)
                                 },
                                 style = Body.copy(fontSize = 14.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal),
                                 color = if (active) Gold else Paper,
@@ -666,7 +666,7 @@ internal fun Library.PdfPageNavigatorBar(
                 }
             },
             confirmButton = {
-                TextButton({ pickerOpen = false }) { Text(t("Kapat", "Close")) }
+                TextButton({ pickerOpen = false }) { Text(t("Kapat","Close")) }
             }
         )
     }
@@ -690,17 +690,14 @@ internal fun Library.PdfNotebookDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.PictureAsPdf, null, tint = Gold, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(t("PDF Not Defteri", "PDF Notebook"), style = Body.copy(fontWeight = FontWeight.Bold))
+                Text(t("PDF Not Defteri","PDF Notebook"), style = Body.copy(fontWeight = FontWeight.Bold))
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (doc == null) {
                     Text(
-                        t(
-                            "Çok sayfalı bir PDF belgesini bu nota içe aktar; tüm sayfalar üzerinde kalıcı el yazısı, akıllı şekil ve çizim notları al.",
-                            "Import a multi-page PDF into this note to annotate every page persistently with ink and smart shapes."
-                        ),
+                        t("Çok sayfalı bir PDF belgesini bu nota içe aktar; tüm sayfalar üzerinde kalıcı el yazısı, akıllı şekil ve çizim notları al.","Import a multi-page PDF into this note to annotate every page persistently with ink and smart shapes."),
                         style = Small,
                         color = Meta
                     )
@@ -721,12 +718,8 @@ internal fun Library.PdfNotebookDialog(
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = t(
-                                "${doc.pdfPageCount} PDF sayfası" +
-                                    if (doc.extraBlankPages > 0) " + ${doc.extraBlankPages} boş sayfa" else "",
-                                "${doc.pdfPageCount} PDF pages" +
-                                    if (doc.extraBlankPages > 0) " + ${doc.extraBlankPages} blank pages" else ""
-                            ),
+                            text = t("{0} PDF sayfası","{0} PDF pages", doc.pdfPageCount) +
+                                if (doc.extraBlankPages > 0) t(" + {0} boş sayfa"," + {0} blank pages", doc.extraBlankPages) else "",
                             style = Small,
                             color = Gold
                         )
@@ -735,8 +728,8 @@ internal fun Library.PdfNotebookDialog(
 
                 PdfDialogActionRow(
                     icon = Icons.Rounded.UploadFile,
-                    label = if (doc == null) t("PDF dosyası içe aktar", "Import PDF file")
-                    else t("Farklı PDF ile değiştir", "Replace with another PDF"),
+                    label = if (doc == null) t("PDF dosyası içe aktar","Import PDF file")
+                    else t("Farklı PDF ile değiştir","Replace with another PDF"),
                     accent = true,
                     enabled = !busy,
                     onClick = {
@@ -748,7 +741,7 @@ internal fun Library.PdfNotebookDialog(
                 if (doc != null) {
                     PdfDialogActionRow(
                         icon = Icons.Rounded.NoteAdd,
-                        label = t("Sona boş not sayfası ekle", "Append blank note page"),
+                        label = t("Sona boş not sayfası ekle","Append blank note page"),
                         enabled = !busy,
                         onClick = {
                             onDismiss()
@@ -757,7 +750,7 @@ internal fun Library.PdfNotebookDialog(
                     )
                     PdfDialogActionRow(
                         icon = Icons.Rounded.FileDownload,
-                        label = t("Notlu PDF olarak dışa aktar", "Export annotated PDF"),
+                        label = t("Notlu PDF olarak dışa aktar","Export annotated PDF"),
                         enabled = !busy,
                         onClick = {
                             onDismiss()
@@ -767,7 +760,7 @@ internal fun Library.PdfNotebookDialog(
                     HorizontalDivider(color = Line)
                     PdfDialogActionRow(
                         icon = Icons.Rounded.DeleteOutline,
-                        label = t("PDF arka planını kaldır", "Remove PDF background"),
+                        label = t("PDF arka planını kaldır","Remove PDF background"),
                         danger = true,
                         enabled = !busy,
                         onClick = { confirmRemove = true }
@@ -776,20 +769,17 @@ internal fun Library.PdfNotebookDialog(
             }
         },
         confirmButton = {
-            TextButton({ if (!busy) onDismiss() }) { Text(t("Kapat", "Close")) }
+            TextButton({ if (!busy) onDismiss() }) { Text(t("Kapat","Close")) }
         }
     )
 
     if (confirmRemove) {
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
-            title = { Text(t("PDF arka planı kaldırılsın mı?", "Remove PDF background?")) },
+            title = { Text(t("PDF arka planı kaldırılsın mı?","Remove PDF background?")) },
             text = {
                 Text(
-                    t(
-                        "Bu nottaki PDF sayfaları kaldırılır, çizim ve metin notların korunur.",
-                        "The PDF pages will be detached from this note; your strokes and text stay intact."
-                    ),
+                    t("Bu nottaki PDF sayfaları kaldırılır, çizim ve metin notların korunur.","The PDF pages will be detached from this note; your strokes and text stay intact."),
                     style = Small,
                     color = Meta
                 )
@@ -799,10 +789,10 @@ internal fun Library.PdfNotebookDialog(
                     confirmRemove = false
                     onDismiss()
                     onDetachPdf()
-                }) { Text(t("Kaldır", "Remove"), color = Danger) }
+                }) { Text(t("Kaldır","Remove"), color = Danger) }
             },
             dismissButton = {
-                TextButton({ confirmRemove = false }) { Text(t("İptal", "Cancel")) }
+                TextButton({ confirmRemove = false }) { Text(t("İptal","Cancel")) }
             }
         )
     }

@@ -1,4 +1,4 @@
-﻿package com.bykyo.sparknote
+package com.bykyo.sparknote
 
 import android.util.Base64
 import java.io.File
@@ -24,8 +24,8 @@ internal class DriveSync(private val lib:Library) {
     val accountLabel get()=prefs.getString("label","").orEmpty()
     val bound get()=prefs.contains("owner")
     private fun verify(user:DriveUser) {
-        if(lib.cloud.connected) throw DriveStop("Önce SparkNote sunucusundan çıkış yap. İki hizmet aynı anda eşitlenmez.")
-        if(bound && prefs.getString("owner",null)!=user.id) throw DriveStop("Farklı Google hesabı. Bu kütüphanenin bağlı olduğu hesabı seç.")
+        if(lib.cloud.connected) throw DriveStop(tx("Önce SparkNote sunucusundan çıkış yap. İki hizmet aynı anda eşitlenmez.","Sign out of the SparkNote server first. The two services cannot sync at the same time."))
+        if(bound && prefs.getString("owner",null)!=user.id) throw DriveStop(tx("Farklı Google hesabı. Bu kütüphanenin bağlı olduğu hesabı seç.","Different Google account. Choose the account this library is linked to."))
     }
     suspend fun preview(api:AppFiles)=withContext(Dispatchers.IO) {
         val user=api.account()
@@ -44,14 +44,14 @@ internal class DriveSync(private val lib:Library) {
         status=when(e) {
             is DriveStop -> e.reason
             is DriveFailure -> when(e.code) {
-                401 -> "Oturum yenilenmeli. Google iznini tekrar onayla."
-                403 -> "Drive erişimini, kotanı ve API ayarını kontrol et."
-                429 -> "Drive istek sınırı. Daha sonra tekrar denenecek."
-                else -> "Drive bağlantısı kesildi (${e.code}). Yeniden dene."
+                401 -> tx("Oturum yenilenmeli. Google iznini tekrar onayla.","The session must be renewed. Approve Google access again.")
+                403 -> tx("Drive erişimini, kotanı ve API ayarını kontrol et.","Check Drive access, your quota and the API setup.")
+                429 -> tx("Drive istek sınırı. Daha sonra tekrar denenecek.","Drive request limit reached. It will retry later.")
+                else -> tx("Drive bağlantısı kesildi ({0}). Yeniden dene.","Drive connection was lost ({0}). Try again.", e.code)
             }
-            is com.google.android.gms.common.api.ApiException -> "Google yetkilendirme hatası (${e.statusCode}). OAuth kaydını ve Play Hizmetleri’ni kontrol et."
-            is AEADBadTagException -> "Veri doğrulanamadı. Bozuk sürüm açılmadı."
-            else -> "Eşitleme tamamlanamadı. Bağlantını ve boş alanı kontrol et."
+            is com.google.android.gms.common.api.ApiException -> tx("Google yetkilendirme hatası ({0}). OAuth kaydını ve Play Hizmetleri’ni kontrol et.","Google authorization error ({0}). Check the OAuth registration and Play services.", e.statusCode)
+            is AEADBadTagException -> tx("Veri doğrulanamadı. Bozuk sürüm açılmadı.","Data could not be verified. The damaged version was not opened.")
+            else -> tx("Eşitleme tamamlanamadı. Bağlantını ve boş alanı kontrol et.","Sync did not finish. Check your connection and free space.")
         }
     }
     suspend fun sync(api:AppFiles,preview:DrivePreview?=null,password:String?=null)=gate.withLock {
@@ -60,7 +60,7 @@ internal class DriveSync(private val lib:Library) {
             withContext(Dispatchers.IO) {
                 val user=api.account()
                 verify(user)
-                if(preview!=null && preview.account.id!=user.id) throw DriveStop("Hesap değişti. Yeniden bağlan.")
+                if(preview!=null && preview.account.id!=user.id) throw DriveStop(tx("Hesap değişti. Yeniden bağlan.","The account changed. Reconnect."))
                 val key=if(password!=null && preview!=null) Portable.key(password,"SparkNote/Drive5/${user.id}".toByteArray())
                     else Base64.decode(Vault.decode(requireNotNull(prefs.getString("wrapped",null))),Base64.NO_WRAP)
                 val files=api.list().toMutableMap()
@@ -118,7 +118,7 @@ internal class DriveSync(private val lib:Library) {
         val previous=records.revisions()
         val known=previous.map {it.hash}.toHashSet()
         if(versions.values.any {it.first!="0" && it.first !in known})
-            throw DriveStop("Bilinen bir Drive sürümü eksik. Yerel kayıtların üzerine yazılmadı.")
+            throw DriveStop(tx("Bilinen bir Drive sürümü eksik. Yerel kayıtların üzerine yazılmadı.","A known Drive version is missing. Local records were not overwritten."))
         previous.groupBy {it.id}.values.forEach {resolveDriveTree(it)}
         var sent=0
         var received=0
@@ -155,7 +155,7 @@ internal class DriveSync(private val lib:Library) {
                     val incoming=load(other)
                     val n=incoming.note
                     val copy=n.copy(id=branchId,trash=0,
-                        title=if(n.source==PRIVATE) "" else n.title+" (çakışma kopyası)")
+                        title=if(n.source==PRIVATE) "" else n.title+" "+tx("(çakışma kopyası)","(conflict copy)"))
                     withContext(NonCancellable+lib.io) {
                         install(incoming,copy,other.hash,true)
                         changed=true
@@ -176,8 +176,8 @@ internal class DriveSync(private val lib:Library) {
             }
         } finally {if(changed) withContext(NonCancellable){lib.refreshLibrary()}}
         val time=LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
-        status="$time · $sent gönderildi · $received alındı"+(if(copies>0) " · $copies çakışma kopyası" else "")+
-            (if(skipped>0) " · $skipped kayıt bekliyor, ekleri kontrol et" else "")
+        status=tx("{0} · {1} gönderildi · {2} alındı","{0} · {1} sent · {2} received", time, sent, received)+(if(copies>0) tx(" · {0} çakışma kopyası"," · {0} conflict copies", copies) else "")+
+            (if(skipped>0) tx(" · {0} kayıt bekliyor, ekleri kontrol et"," · {0} records waiting, check attachments", skipped) else "")
         prefs.edit().putString("status",status).apply()
     }
 }

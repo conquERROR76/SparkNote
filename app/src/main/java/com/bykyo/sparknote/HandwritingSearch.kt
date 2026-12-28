@@ -518,8 +518,8 @@ internal fun Library.HandwritingSearchBar(
             decorationBox = { inner ->
                 if (query.isEmpty()) {
                     Text(
-                        text = if (scanning) t("El yazısı taranıyor…", "Scanning handwriting…")
-                        else t("El yazısında ara…", "Search handwriting…"),
+                        text = if (scanning) t("El yazısı taranıyor…","Scanning handwriting…")
+                        else t("El yazısında ara…","Search handwriting…"),
                         style = Body.copy(fontSize = 14.sp),
                         color = Meta
                     )
@@ -538,7 +538,7 @@ internal fun Library.HandwritingSearchBar(
             )
             Icon(
                 Icons.Rounded.KeyboardArrowUp,
-                contentDescription = t("Önceki eşleşme", "Previous match"),
+                contentDescription = t("Önceki eşleşme","Previous match"),
                 tint = if (matches.isNotEmpty()) Paper else Meta,
                 modifier = Modifier
                     .size(28.dp)
@@ -548,7 +548,7 @@ internal fun Library.HandwritingSearchBar(
             )
             Icon(
                 Icons.Rounded.KeyboardArrowDown,
-                contentDescription = t("Sonraki eşleşme", "Next match"),
+                contentDescription = t("Sonraki eşleşme","Next match"),
                 tint = if (matches.isNotEmpty()) Paper else Meta,
                 modifier = Modifier
                     .size(28.dp)
@@ -560,7 +560,7 @@ internal fun Library.HandwritingSearchBar(
 
         Icon(
             Icons.Rounded.TextFields,
-            contentDescription = t("El yazısını metne çevir", "Convert handwriting to text"),
+            contentDescription = t("El yazısını metne çevir","Convert handwriting to text"),
             tint = if (recognizedText.isNotBlank()) Gold else Meta,
             modifier = Modifier
                 .size(28.dp)
@@ -570,7 +570,7 @@ internal fun Library.HandwritingSearchBar(
         )
         Icon(
             Icons.Rounded.Refresh,
-            contentDescription = t("Yeniden tara", "Re-scan"),
+            contentDescription = t("Yeniden tara","Re-scan"),
             tint = Meta,
             modifier = Modifier
                 .size(28.dp)
@@ -580,7 +580,7 @@ internal fun Library.HandwritingSearchBar(
         )
         Icon(
             Icons.Rounded.Close,
-            contentDescription = t("Kapat", "Close"),
+            contentDescription = t("Kapat","Close"),
             tint = Meta,
             modifier = Modifier
                 .size(28.dp)
@@ -597,7 +597,7 @@ internal fun Library.HandwritingSearchBar(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.TextFields, null, tint = Gold, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(t("Tanınan El Yazısı", "Recognized Handwriting"), style = Body.copy(fontWeight = FontWeight.Bold))
+                    Text(t("Tanınan El Yazısı","Recognized Handwriting"), style = Body.copy(fontWeight = FontWeight.Bold))
                 }
             },
             text = {
@@ -609,10 +609,7 @@ internal fun Library.HandwritingSearchBar(
                 ) {
                     if (recognizedText.isBlank()) {
                         Text(
-                            t(
-                                "Henüz tanınan el yazısı yok. Tuvale yazıp Yeniden Tara simgesine dokun.",
-                                "No handwriting recognized yet. Write on the canvas and tap Re-scan."
-                            ),
+                            t("Henüz tanınan el yazısı yok. Tuvale yazıp Yeniden Tara simgesine dokun.","No handwriting recognized yet. Write on the canvas and tap Re-scan."),
                             style = Small,
                             color = Meta
                         )
@@ -626,8 +623,8 @@ internal fun Library.HandwritingSearchBar(
                     TextButton({
                         onInsertToNote(recognizedText)
                         convertDialog = false
-                        toast(t("El yazısı nota eklendi", "Handwriting appended to note"))
-                    }) { Text(t("Nota ekle", "Append to note"), color = Gold) }
+                        toast(t("El yazısı nota eklendi","Handwriting appended to note"))
+                    }) { Text(t("Nota ekle","Append to note"), color = Gold) }
                 }
             },
             dismissButton = {
@@ -636,10 +633,10 @@ internal fun Library.HandwritingSearchBar(
                         TextButton({
                             val cm = context.getSystemService(ClipboardManager::class.java)
                             cm?.setPrimaryClip(ClipData.newPlainText("SparkNote", recognizedText))
-                            toast(t("Kopyalandı", "Copied"))
-                        }) { Text(t("Kopyala", "Copy")) }
+                            toast(t("Kopyalandı","Copied"))
+                        }) { Text(t("Kopyala","Copy")) }
                     }
-                    TextButton({ convertDialog = false }) { Text(t("Kapat", "Close")) }
+                    TextButton({ convertDialog = false }) { Text(t("Kapat","Close")) }
                 }
             }
         )

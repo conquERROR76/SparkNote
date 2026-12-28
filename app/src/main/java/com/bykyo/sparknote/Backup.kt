@@ -1,4 +1,4 @@
-﻿package com.bykyo.sparknote
+package com.bykyo.sparknote
 
 import java.io.*
 import kotlinx.coroutines.*

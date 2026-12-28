@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -84,7 +85,8 @@ class CaptureActivity : PenActivity() {
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.45f)).safeDrawingPadding(),contentAlignment=Alignment.BottomCenter) {
                         Box(Modifier.widthIn(max=720.dp).fillMaxWidth().fillMaxHeight(.91f)
                             .background(CardBg,RoundedCornerShape(topStart=28.dp,topEnd=28.dp))) {
-                            restored?.let { db.Editor(it,true,session) { finish() } }
+                            val autoDictate = quick && entry?.getBooleanExtra("dictate", false) == true
+                            restored?.let { db.Editor(it, !autoDictate, session, autoDictate = autoDictate) { finish() } }
                         }
                     }
                 }
@@ -115,12 +117,12 @@ class CaptureActivity : PenActivity() {
         contentScale=if(size>150) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop) }
 }
 
-@Composable fun Library.Editor(initial: Note, focus:Boolean, session: AssistantSessionState?, linked:((Note)->Unit)?=null, done:()->Unit) {
+@Composable fun Library.Editor(initial: Note, focus:Boolean, session: AssistantSessionState?, linked:((Note)->Unit)?=null, autoDictate:Boolean=false, done:()->Unit) {
     val ctx=LocalContext.current as ComponentActivity
     val readOnly=initial.source.startsWith("Peer:") && initial.source.contains(" · RO · ")
     val blind=session?.isBlindMode==true
     var draft by remember { mutableStateOf(initial) }
-    val tools=remember { PenTools().also { it.finger=!flag("penOnly") } }
+    val tools=remember { PenTools().also { it.finger=!(flag("penOn") && flag("penOnly")) } }
     val focusManager=LocalFocusManager.current
     var dirty by remember { mutableStateOf(false) }
     var reminder by remember { mutableStateOf(false) }
@@ -184,7 +186,7 @@ class CaptureActivity : PenActivity() {
             modified = System.currentTimeMillis()
         )
         save(created)
-        toast(t("Not oluşturuldu: $clean", "Note created: $clean"))
+        toast(t("Not oluşturuldu: {0}","Note created: {0}", clean))
         openLinkedTarget(created)
     }
     fun finishEdit() {
@@ -263,10 +265,12 @@ class CaptureActivity : PenActivity() {
             if(label!=null) change(draft.copy(source=label))
         }
     }
-    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter) {
+        // On small phones the open keyboard leaves little room. The writing area comes first.
+        val tight=maxHeight<380.dp
         Column(Modifier.widthIn(max=720.dp).fillMaxSize().padding(horizontal=16.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                if(session==null) Action(Icons.Rounded.ArrowBack,t("Geri","Back")) {finishEdit()}
+                if(session==null) Action(Icons.AutoMirrored.Rounded.ArrowBack,t("Geri","Back")) {finishEdit()}
                 Text(if(blind) t("Kör yakalama","Blind capture") else if(session!=null) t("Gelen Kutusu","Inbox")
                     else if(dirty || savingImage) t("Kaydediliyor…","Saving…") else t("Yerel not","Local note"),
                     Modifier.weight(1f),color=Meta,style=Small,maxLines=1)
@@ -291,26 +295,31 @@ class CaptureActivity : PenActivity() {
                 }
                 Action(Icons.Rounded.Check,t("Kaydet ve kapat","Save and close"),Gold) {finishEdit()}
             }
-            BasicTextField(draft.title,{change(draft.copy(title=it))},Modifier.fillMaxWidth().padding(vertical=8.dp),readOnly=readOnly,
-                textStyle=Heading.copy(color=Paper),maxLines=2,cursorBrush=SolidColor(Gold),
+            BasicTextField(draft.title,{change(draft.copy(title=it))},Modifier.fillMaxWidth().padding(vertical=if(tight) 0.dp else 8.dp),readOnly=readOnly,
+                textStyle=(if(tight) Heading.copy(fontSize=17.sp,lineHeight=22.sp) else Heading).copy(color=Paper),maxLines=if(tight) 1 else 2,cursorBrush=SolidColor(Gold),
                 decorationBox={if(draft.title.isEmpty()) Text(t("Başlık","Title"),style=Heading,color=Meta);it()})
-            if(draft.source.isNotBlank()) Text(draft.source,maxLines=1,style=Small,color=Meta)
-            if(!blind && !readOnly && !tools.drawing && draft.title.isBlank() && draft.body.isBlank() && draft.sheet.lines.isEmpty()) {
+            if(!tight && draft.source.isNotBlank()) Text(draft.source,maxLines=1,style=Small,color=Meta)
+            if(!tight && !blind && !readOnly && !tools.drawing && draft.title.isBlank() && draft.body.isBlank() && draft.sheet.lines.isEmpty()) {
                 QuickTemplateStrip(draft,::change) { templateGalleryOpen = true }
             }
             if(!blind && !tools.drawing) {
                 NoteLinksStrip(draft,hidden,::openLinkedTarget,::createAndOpenLinked)
             }
-            WritingSurface(draft,tools,requester,Modifier.fillMaxWidth().weight(1f),
-                { change(draft.copy(body=it)) },{ change(draft.copy(sheet=it)) })
+            // Ink coordinates are absolute, so the page keeps one direction in every language.
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    WritingSurface(draft,tools,requester,Modifier.fillMaxSize(),
+                        { change(draft.copy(body=it)) },{ change(draft.copy(sheet=it)) })
+                }
+            }
             if(!blind && !readOnly && !tools.drawing) {
                 NoteLinkAutocompleteBar(draft,hidden,::change) { newTitle ->
                     val created = Note(parent = draft.parent, inbox = draft.inbox, title = newTitle)
                     save(created)
-                    toast(t("Bağlantılı not oluşturuldu: $newTitle", "Linked note created: $newTitle"))
+                    toast(t("Bağlantılı not oluşturuldu: {0}","Linked note created: {0}", newTitle))
                 }
             }
-            if(draft.images.isNotEmpty()) LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            if(!tight && draft.images.isNotEmpty()) LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(draft.images,key={it}) { name ->
                     Box(Modifier.clickable {preview=name}) {
                         Thumb(name,84)
@@ -321,7 +330,105 @@ class CaptureActivity : PenActivity() {
                     }
                 }
             }
-            if(!blind && !readOnly) Row(Modifier.padding(vertical=10.dp).fillMaxWidth().background(Lift,CircleShape)
+            if(session!=null && appMode(ctx)==AppMode.KAVSAK && settings.getBoolean("aiButton",true) && !blind && !readOnly) {
+                var selectedAi by remember { mutableStateOf(preferredKavsakAi(ctx)) }
+                var aiMenuOpen by remember { mutableStateOf(false) }
+                var includeShot by remember { mutableStateOf(false) }
+                val kavsakHaptic = LocalHapticFeedback.current
+                val hasShot = session.screenshot != null
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .clip(CircleShape)
+                                .background(Gold)
+                                .combinedClickable(
+                                    onClick = {
+                                        // The title is only the capture date until the user edits it.
+                                        val question = draft.body.trim().ifEmpty {
+                                            draft.title.trim().takeIf { it != initial.title.trim() }.orEmpty()
+                                        }
+                                        if (question.isNotEmpty()) dirty = true
+                                        flush()
+                                        keyboard?.hide()
+                                        val ok = handoffToAi(
+                                            context = ctx,
+                                            targetName = selectedAi,
+                                            text = question,
+                                            screenshot = session.screenshot,
+                                            includeScreenshot = includeShot && hasShot
+                                        )
+                                        if (ok) done()
+                                    },
+                                    onLongClick = {
+                                        kavsakHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        aiMenuOpen = true
+                                    }
+                                )
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Rounded.AutoAwesome, null, tint = OnGold, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                t("AI'a sor · {0}","Ask AI · {0}", aiTargetLabel(ctx, selectedAi)),
+                                style = Small.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                                color = OnGold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        AiTargetMenu(aiMenuOpen, selectedAi, watching = false, { aiMenuOpen = false }) {
+                            selectedAi = it
+                            setPreferredKavsakAi(ctx, it)
+                        }
+                    }
+                    Box(
+                        Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Lift)
+                            .clickable { aiMenuOpen = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.ExpandMore, t("AI değiştir","Switch AI"), tint = Gold)
+                    }
+                    if (hasShot) {
+                        Row(
+                            Modifier
+                                .heightIn(min = 44.dp)
+                                .clip(CircleShape)
+                                .background(if (includeShot) Gold.copy(alpha = 0.18f) else Lift)
+                                .border(1.dp, if (includeShot) Gold else Line, CircleShape)
+                                .clickable { includeShot = !includeShot }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.Screenshot,
+                                t("Ekran görüntüsünü AI'a gönder","Send screenshot to AI"),
+                                tint = if (includeShot) Gold else Meta,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                t("Ekran","Screen"),
+                                style = Small.copy(fontWeight = if (includeShot) FontWeight.Bold else FontWeight.Normal),
+                                color = if (includeShot) Gold else Meta,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+            if(!blind && !readOnly) Row(Modifier.padding(vertical=if(tight) 6.dp else 10.dp).fillMaxWidth().background(Lift,CircleShape)
                 .horizontalScroll(rememberScrollState()).padding(horizontal=10.dp),verticalAlignment=Alignment.CenterVertically) {
                 Action(if(tools.drawing) Icons.Rounded.Keyboard else Icons.Rounded.Draw,
                     if(tools.drawing) t("Klavyeye dön","Keyboard") else t("Çizim","Draw"), Gold) {
@@ -341,7 +448,7 @@ class CaptureActivity : PenActivity() {
                         toast(t("Kamera açılamadı","Camera unavailable"))
                     }
                 }
-                AudioControls(draft,::change)
+                AudioControls(draft,::change,autoDictate)
                 BlockTools(draft,::change,linked)
                 NoteLinkControls(draft,readOnly,hidden,::change,::openLinkedTarget,::createAndOpenLinked)
                 TemplateControls(draft,::change,onCreateNote = { openLinkedTarget(it) })
@@ -371,17 +478,17 @@ class CaptureActivity : PenActivity() {
                         ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.CheckBoxOutlineBlank, t("Görev / Madde ekle (basılı tut)", "Add task / bullet (hold)"), tint = Paper)
+                        Icon(Icons.Rounded.CheckBoxOutlineBlank, t("Görev / Madde ekle (basılı tut)","Add task / bullet (hold)"), tint = Paper)
                     }
                     DropdownMenu(bulletMenu, { bulletMenu = false }) {
                         val prefixes = listOf(
-                            "☐ " to t("☐ Görev kutusu", "☐ Checkbox"),
-                            "• " to t("• Dolu nokta", "• Bullet dot"),
-                            "○ " to t("○ Boş yuvarlak", "○ Hollow circle"),
-                            "● " to t("● Büyük yuvarlak", "● Filled circle"),
-                            "1. " to t("1. Numaralı liste", "1. Numbered"),
-                            "→ " to t("→ Ok işareti", "→ Arrow"),
-                            "— " to t("— Tire", "— Dash")
+                            "☐ " to t("☐ Görev kutusu","☐ Checkbox"),
+                            "• " to t("• Dolu nokta","• Bullet dot"),
+                            "○ " to t("○ Boş yuvarlak","○ Hollow circle"),
+                            "● " to t("● Büyük yuvarlak","● Filled circle"),
+                            "1. " to t("1. Numaralı liste","1. Numbered"),
+                            "→ " to t("→ Ok işareti","→ Arrow"),
+                            "— " to t("— Tire","— Dash")
                         )
                         prefixes.forEach { (prefix, label) ->
                             DropdownMenuItem(
@@ -415,11 +522,11 @@ class CaptureActivity : PenActivity() {
                 if(mode == TemplateApplyMode.NEW_NOTE) {
                     val created = TemplateGallery.applyTemplate(draft, template, TemplateApplyMode.NEW_NOTE)
                     save(created)
-                    toast(t("Yeni şablon notu oluşturuldu", "Created note from template"))
+                    toast(t("Yeni şablon notu oluşturuldu","Created note from template"))
                     openLinkedTarget(created)
                 } else {
                     change(TemplateGallery.applyTemplate(draft, template, mode))
-                    toast(t("${template.name} uygulandı", "${template.name} applied"))
+                    toast(t("{0} uygulandı","{0} applied", template.name))
                 }
             },
             onDismiss = { templateGalleryOpen = false }

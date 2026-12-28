@@ -55,7 +55,7 @@ class StudioAudioPlayer(private val context: Context, initialSpeed: Float = 1.0f
         error = null
         val file = File(context.filesDir, fileName)
         if (!file.exists()) {
-            error = if (en) "Audio file not found" else "Ses dosyası bulunamadı"
+            error = tx("Ses dosyası bulunamadı","Audio file not found")
             return
         }
 
@@ -71,7 +71,7 @@ class StudioAudioPlayer(private val context: Context, initialSpeed: Float = 1.0f
 
         releasePlayerOnly()
         if (!requestFocus()) {
-            error = if (en) "Audio output is busy" else "Ses çıkışı meşgul"
+            error = tx("Ses çıkışı meşgul","Audio output is busy")
             return
         }
 
@@ -97,7 +97,7 @@ class StudioAudioPlayer(private val context: Context, initialSpeed: Float = 1.0f
             mp.setOnErrorListener { _, _, _ ->
                 playing = false
                 ticker?.cancel()
-                error = if (en) "Playback error" else "Oynatma hatası"
+                error = tx("Oynatma hatası","Playback error")
                 abandonFocus()
                 true
             }
@@ -114,7 +114,7 @@ class StudioAudioPlayer(private val context: Context, initialSpeed: Float = 1.0f
             abandonFocus()
             activeFileName = null
             playing = false
-            error = e.localizedMessage ?: if (en) "Could not play audio" else "Ses oynatılamadı"
+            error = e.localizedMessage ?: tx("Ses oynatılamadı","Could not play audio")
         }
     }
 

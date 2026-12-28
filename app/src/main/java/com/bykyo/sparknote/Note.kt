@@ -29,7 +29,7 @@ data class Note(
 )
 
 fun captureTitle(en: Boolean, now: LocalDateTime = LocalDateTime.now()): String {
-    val locale = if (en) Locale.ENGLISH else Locale.forLanguageTag("tr-TR")
+    val locale = appLocale(en)
     return now.format(DateTimeFormatter.ofPattern("dd(EEEE).MM(MMMM).yyyy / HH.mm", locale))
 }
 

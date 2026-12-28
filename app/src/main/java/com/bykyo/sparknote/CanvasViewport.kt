@@ -345,7 +345,7 @@ internal fun Library.CanvasZoomHud(
     ) {
         Icon(
             Icons.Rounded.ZoomOut,
-            contentDescription = t("Uzaklaştır", "Zoom out"),
+            contentDescription = t("Uzaklaştır","Zoom out"),
             tint = Paper,
             modifier = Modifier
                 .size(30.dp)
@@ -364,7 +364,7 @@ internal fun Library.CanvasZoomHud(
         )
         Icon(
             Icons.Rounded.ZoomIn,
-            contentDescription = t("Yakınlaştır", "Zoom in"),
+            contentDescription = t("Yakınlaştır","Zoom in"),
             tint = Paper,
             modifier = Modifier
                 .size(30.dp)
@@ -374,7 +374,7 @@ internal fun Library.CanvasZoomHud(
         )
         Icon(
             Icons.Rounded.CenterFocusStrong,
-            contentDescription = t("İçeriğe sığdır", "Fit to content"),
+            contentDescription = t("İçeriğe sığdır","Fit to content"),
             tint = Gold,
             modifier = Modifier
                 .size(30.dp)

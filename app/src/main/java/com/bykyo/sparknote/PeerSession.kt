@@ -351,7 +351,7 @@ internal class PeerController(
         state = if (silent) {
             PeerState.Idle
         } else {
-            PeerState.Cancelled(library.t("Aktarım iptal edildi.", "Transfer cancelled."))
+            PeerState.Cancelled(library.t("Aktarım iptal edildi.","Transfer cancelled."))
         }
     }
 
@@ -377,13 +377,13 @@ internal class PeerController(
                 }
             } catch (e: CancellationException) {
                 if (state !is PeerState.Cancelled && state !is PeerState.Idle) {
-                    state = PeerState.Cancelled(library.t("Paylaşım iptal edildi.", "Sharing cancelled."))
+                    state = PeerState.Cancelled(library.t("Paylaşım iptal edildi.","Sharing cancelled."))
                 }
             } catch (e: PeerProtocolException) {
                 state = mapProtocolError(e)
             } catch (e: Exception) {
                 state = PeerState.Error(
-                    e.message?.take(140) ?: library.t("Bağlantı hatası oluştu.", "Connection error occurred.")
+                    e.message?.take(140) ?: library.t("Bağlantı hatası oluştu.","Connection error occurred.")
                 )
             } finally {
                 closeAll()
@@ -400,7 +400,7 @@ internal class PeerController(
         pairingCode: String
     ) = withContext(Dispatchers.IO) {
         val ip = PeerNetwork.localWifiIpv4()
-            ?: throw PeerProtocolException("NO_WIFI", library.t("Yerel Wi-Fi adresi bulunamadı.", "No local Wi-Fi IP found."))
+            ?: throw PeerProtocolException("NO_WIFI", library.t("Yerel Wi-Fi adresi bulunamadı.","No local Wi-Fi IP found."))
         val sslCtx = PeerCrypto.createSslContext(identity, expectedPeerFingerprintHex = null)
         val server = sslCtx.serverSocketFactory.createServerSocket(0) as SSLServerSocket
         track(server)
@@ -455,12 +455,12 @@ internal class PeerController(
         pairingCode: String
     ) = withContext(Dispatchers.IO) {
         if (!PeerBluetooth.hasPermissions(library.context)) {
-            throw PeerProtocolException("BT_PERM", library.t("Bluetooth izni gerekli.", "Bluetooth permission required."))
+            throw PeerProtocolException("BT_PERM", library.t("Bluetooth izni gerekli.","Bluetooth permission required."))
         }
         val adapter = PeerBluetooth.adapter(library.context)
-            ?: throw PeerProtocolException("NO_BT", library.t("Bluetooth desteklenmiyor.", "Bluetooth not supported."))
+            ?: throw PeerProtocolException("NO_BT", library.t("Bluetooth desteklenmiyor.","Bluetooth not supported."))
         if (!adapter.isEnabled) {
-            throw PeerProtocolException("BT_OFF", library.t("Bluetooth kapalı.", "Bluetooth is turned off."))
+            throw PeerProtocolException("BT_OFF", library.t("Bluetooth kapalı.","Bluetooth is turned off."))
         }
         val server = adapter.listenUsingRfcommWithServiceRecord("SparkNotePeer", PeerLimits.BLUETOOTH_UUID)
         track(server)
@@ -520,7 +520,7 @@ internal class PeerController(
 
         if (store.isPeerRevoked(remotePeerId) || store.isNoteGrantRevoked(note.id, remotePeerId)) {
             channel.sendCancelOrError("REVOKED", "Access revoked by owner")
-            throw PeerProtocolException("REVOKED", library.t("Bu cihazın erişimi geri alınmış.", "Access for this device was revoked."))
+            throw PeerProtocolException("REVOKED", library.t("Bu cihazın erişimi geri alınmış.","Access for this device was revoked."))
         }
 
         val senderNonce = PeerCrypto.generateNonce()
@@ -561,7 +561,7 @@ internal class PeerController(
         val gotReceiverProof = PeerCrypto.decodeBase64(receiverAuth.getString("proof"))
         if (!PeerCrypto.constantTimeEquals(expectedReceiverProof, gotReceiverProof)) {
             channel.sendCancelOrError("AUTH_FAILED", "Pairing code mismatch")
-            throw PeerProtocolException("AUTH_FAILED", library.t("Eşleşme kodu doğrulanamadı.", "Pairing code verification failed."))
+            throw PeerProtocolException("AUTH_FAILED", library.t("Eşleşme kodu doğrulanamadı.","Pairing code verification failed."))
         }
 
         // Send offer metadata ONLY (no note content until BOTH sides approve!)
@@ -601,12 +601,12 @@ internal class PeerController(
             JSONObject().put("approved", approvedLocally)
         )
         if (!approvedLocally) {
-            throw PeerProtocolException("REJECTED_LOCAL", library.t("Paylaşım reddedildi.", "Share declined."))
+            throw PeerProtocolException("REJECTED_LOCAL", library.t("Paylaşım reddedildi.","Share declined."))
         }
 
         val remoteApproval = channel.receiveExpected(PeerFrameType.APPROVAL).asJson()
         if (!remoteApproval.optBoolean("approved", false)) {
-            throw PeerProtocolException("REJECTED_REMOTE", library.t("Alıcı paylaşımı reddetti.", "Receiver declined the share."))
+            throw PeerProtocolException("REJECTED_REMOTE", library.t("Alıcı paylaşımı reddetti.","Receiver declined the share."))
         }
         setTimeout(PeerLimits.IO_TIMEOUT_MS)
 
@@ -678,13 +678,13 @@ internal class PeerController(
                 }
             } catch (e: CancellationException) {
                 if (state !is PeerState.Cancelled && state !is PeerState.Idle) {
-                    state = PeerState.Cancelled(library.t("Alım iptal edildi.", "Receive cancelled."))
+                    state = PeerState.Cancelled(library.t("Alım iptal edildi.","Receive cancelled."))
                 }
             } catch (e: PeerProtocolException) {
                 state = mapProtocolError(e)
             } catch (e: Exception) {
                 state = PeerState.Error(
-                    e.message?.take(140) ?: library.t("Bağlantı kurulamadı.", "Could not connect.")
+                    e.message?.take(140) ?: library.t("Bağlantı kurulamadı.","Could not connect.")
                 )
             } finally {
                 closeAll()
@@ -700,12 +700,12 @@ internal class PeerController(
         activeJob = scope.launch {
             try {
                 if (!PeerBluetooth.hasPermissions(library.context)) {
-                    throw PeerProtocolException("BT_PERM", library.t("Bluetooth izni gerekli.", "Bluetooth permission required."))
+                    throw PeerProtocolException("BT_PERM", library.t("Bluetooth izni gerekli.","Bluetooth permission required."))
                 }
                 val adapter = PeerBluetooth.adapter(library.context)
-                    ?: throw PeerProtocolException("NO_BT", library.t("Bluetooth desteklenmiyor.", "Bluetooth not supported."))
+                    ?: throw PeerProtocolException("NO_BT", library.t("Bluetooth desteklenmiyor.","Bluetooth not supported."))
                 if (!adapter.isEnabled) {
-                    throw PeerProtocolException("BT_OFF", library.t("Bluetooth kapalı.", "Bluetooth is turned off."))
+                    throw PeerProtocolException("BT_OFF", library.t("Bluetooth kapalı.","Bluetooth is turned off."))
                 }
                 val identity = withContext(Dispatchers.IO) { PeerCrypto.ensureIdentity() }
                 val localDevice = store.deviceName
@@ -738,13 +738,13 @@ internal class PeerController(
                 }
             } catch (e: CancellationException) {
                 if (state !is PeerState.Cancelled && state !is PeerState.Idle) {
-                    state = PeerState.Cancelled(library.t("Alım iptal edildi.", "Receive cancelled."))
+                    state = PeerState.Cancelled(library.t("Alım iptal edildi.","Receive cancelled."))
                 }
             } catch (e: PeerProtocolException) {
                 state = mapProtocolError(e)
             } catch (e: Exception) {
                 state = PeerState.Error(
-                    e.message?.take(140) ?: library.t("Bluetooth bağlantısı kurulamadı.", "Bluetooth connection failed.")
+                    e.message?.take(140) ?: library.t("Bluetooth bağlantısı kurulamadı.","Bluetooth connection failed.")
                 )
             } finally {
                 closeAll()
@@ -769,7 +769,7 @@ internal class PeerController(
 
         if (store.isPeerRevoked(senderPeerId)) {
             channel.sendCancelOrError("REVOKED", "Sender is blocked locally")
-            throw PeerProtocolException("REVOKED", library.t("Bu cihaz engellenmiş/iptal edilmiş.", "This device is revoked locally."))
+            throw PeerProtocolException("REVOKED", library.t("Bu cihaz engellenmiş/iptal edilmiş.","This device is revoked locally."))
         }
 
         val senderHello = channel.receiveExpected(PeerFrameType.HELLO).asJson()
@@ -802,7 +802,7 @@ internal class PeerController(
         val gotSenderProof = PeerCrypto.decodeBase64(senderAuth.getString("proof"))
         if (!PeerCrypto.constantTimeEquals(expectedSenderProof, gotSenderProof)) {
             channel.sendCancelOrError("AUTH_FAILED", "Pairing code mismatch")
-            throw PeerProtocolException("AUTH_FAILED", library.t("Eşleşme kodu doğrulanamadı.", "Pairing code verification failed."))
+            throw PeerProtocolException("AUTH_FAILED", library.t("Eşleşme kodu doğrulanamadı.","Pairing code verification failed."))
         }
 
         val receiverProof = PeerCrypto.computeAuthProof(
@@ -826,7 +826,7 @@ internal class PeerController(
         )
         if (offer.totalBytes < 0 || offer.totalBytes > PeerLimits.MAX_TOTAL_TRANSFER_BYTES) {
             channel.sendCancelOrError("TRANSFER_LIMIT", "Offer exceeds memory limit")
-            throw PeerProtocolException("TRANSFER_LIMIT", library.t("Not boyutu bellek sınırını aşıyor.", "Note exceeds memory limit."))
+            throw PeerProtocolException("TRANSFER_LIMIT", library.t("Not boyutu bellek sınırını aşıyor.","Note exceeds memory limit."))
         }
 
         val sasCode = PeerCrypto.deriveSasCode(senderFp, identity.fingerprintHex, senderNonce, receiverNonce)
@@ -853,11 +853,11 @@ internal class PeerController(
             JSONObject().put("approved", approvedLocally)
         )
         if (!approvedLocally) {
-            throw PeerProtocolException("REJECTED_LOCAL", library.t("Kopya alımı reddedildi.", "Copy declined."))
+            throw PeerProtocolException("REJECTED_LOCAL", library.t("Kopya alımı reddedildi.","Copy declined."))
         }
         val senderApproval = channel.receiveExpected(PeerFrameType.APPROVAL).asJson()
         if (!senderApproval.optBoolean("approved", false)) {
-            throw PeerProtocolException("REJECTED_REMOTE", library.t("Gönderici paylaşımı reddetti.", "Sender declined the share."))
+            throw PeerProtocolException("REJECTED_REMOTE", library.t("Gönderici paylaşımı reddetti.","Sender declined the share."))
         }
         setTimeout(PeerLimits.IO_TIMEOUT_MS)
 
@@ -893,12 +893,12 @@ internal class PeerController(
     }
 
     private fun mapProtocolError(e: PeerProtocolException): PeerState = when (e.code) {
-        "CANCELLED", "REJECTED_LOCAL", "REJECTED_REMOTE" -> PeerState.Cancelled(e.message ?: library.t("İptal edildi.", "Cancelled."))
-        "REVOKED" -> PeerState.Error(library.t("Erişim geri alınmış. Yeni aktarım engellendi.", "Access revoked. New transfer blocked."))
-        "AUTH_FAILED" -> PeerState.Error(library.t("Eşleşme kodu eşleşmedi.", "Pairing code did not match."))
+        "CANCELLED", "REJECTED_LOCAL", "REJECTED_REMOTE" -> PeerState.Cancelled(e.message ?: library.t("İptal edildi.","Cancelled."))
+        "REVOKED" -> PeerState.Error(library.t("Erişim geri alınmış. Yeni aktarım engellendi.","Access revoked. New transfer blocked."))
+        "AUTH_FAILED" -> PeerState.Error(library.t("Eşleşme kodu eşleşmedi.","Pairing code did not match."))
         "TRANSFER_LIMIT", "TRANSFER_TOO_LARGE", "NOTE_TOO_LARGE", "IMAGE_TOO_LARGE",
         "TOO_MANY_IMAGES", "TOO_MANY_STROKES", "TOO_MANY_POINTS" ->
-            PeerState.Error(library.t("Bellek/boyut sınırı aşıldı (en fazla 16 MB).", "Memory/size limit exceeded (max 16 MB)."))
-        else -> PeerState.Error(e.message ?: library.t("Aktarım başarısız.", "Transfer failed."))
+            PeerState.Error(library.t("Bellek/boyut sınırı aşıldı (en fazla 16 MB).","Memory/size limit exceeded (max 16 MB)."))
+        else -> PeerState.Error(e.message ?: library.t("Aktarım başarısız.","Transfer failed."))
     }
 }

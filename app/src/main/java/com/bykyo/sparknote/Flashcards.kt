@@ -255,7 +255,7 @@ object FlashcardEngine {
                 }
             }
             if (cards.isEmpty() && title.isNotBlank()) {
-                val prompt = if (en) "Key notes for: $title" else "$title hakkında temel notlar"
+                val prompt = tx("{0} hakkında temel notlar","Key notes for: {0}", title)
                 addCard(prompt, body.trim().take(360), FlashcardKind.HEADING)
             }
         }
@@ -283,7 +283,7 @@ fun Library.FlashcardsControls(
     var open by remember { mutableStateOf(false) }
     Action(
         icon = Icons.Rounded.Style,
-        hint = t("Çalışma kartları", "Study flashcards"),
+        hint = t("Çalışma kartları","Study flashcards"),
         tint = Paper
     ) {
         open = true
@@ -338,11 +338,11 @@ fun Library.FlashcardsDialog(
     }
 
     fun kindBadge(kind: FlashcardKind): String = when (kind) {
-        FlashcardKind.QA -> t("Soru · Cevap", "Q · A")
-        FlashcardKind.TOGGLE -> t("Katlanır Kart", "Toggle Card")
-        FlashcardKind.DEFINITION -> t("Tanım", "Definition")
-        FlashcardKind.HEADING -> t("Bölüm", "Section")
-        FlashcardKind.CLOZE -> t("Boşluk Doldurma", "Cloze")
+        FlashcardKind.QA -> t("Soru · Cevap","Q · A")
+        FlashcardKind.TOGGLE -> t("Katlanır Kart","Toggle Card")
+        FlashcardKind.DEFINITION -> t("Tanım","Definition")
+        FlashcardKind.HEADING -> t("Bölüm","Section")
+        FlashcardKind.CLOZE -> t("Boşluk Doldurma","Cloze")
     }
 
     Dialog(
@@ -370,29 +370,26 @@ fun Library.FlashcardsDialog(
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            t("Çalışma Kartları", "Study Flashcards"),
+                            t("Çalışma Kartları","Study Flashcards"),
                             style = Heading.copy(fontSize = 18.sp, lineHeight = 22.sp),
                             color = Paper
                         )
                         val masteredCount = deck.count { it.id in mastered }
                         Text(
-                            t(
-                                "${deck.size} kart  ·  $masteredCount öğrenildi",
-                                "${deck.size} cards  ·  $masteredCount mastered"
-                            ),
+                            t("{0} kart  ·  {1} öğrenildi","{0} cards  ·  {1} mastered", deck.size, masteredCount),
                             style = Small,
                             color = Meta
                         )
                     }
                     if (!readOnly) {
-                        Action(Icons.Rounded.Add, t("Kart ekle", "Add card"), Gold) { addDialog = true }
+                        Action(Icons.Rounded.Add, t("Kart ekle","Add card"), Gold) { addDialog = true }
                     }
                     Action(
                         icon = if (listMode) Icons.Rounded.ViewCarousel else Icons.Rounded.ViewList,
-                        hint = if (listMode) t("Çalışma görünümü", "Study view") else t("Tüm kartlar", "All cards"),
+                        hint = if (listMode) t("Çalışma görünümü","Study view") else t("Tüm kartlar","All cards"),
                         tint = Paper
                     ) { listMode = !listMode }
-                    Action(Icons.Rounded.Close, t("Kapat", "Close"), Meta, onDismiss)
+                    Action(Icons.Rounded.Close, t("Kapat","Close"), Meta, onDismiss)
                 }
 
                 Spacer(Modifier.height(10.dp))
@@ -410,17 +407,14 @@ fun Library.FlashcardsDialog(
                         Icon(Icons.Rounded.Style, null, tint = Gold, modifier = Modifier.size(38.dp))
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            t("Bu nottan henüz kart çıkarılamadı", "No flashcards generated yet"),
+                            t("Bu nottan henüz kart çıkarılamadı","No flashcards generated yet"),
                             style = Body.copy(fontWeight = FontWeight.Bold),
                             color = Paper,
                             textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            t(
-                                "Notta 'Kavram: Açıklama', 'Soru: ... / Cevap: ...', '# Başlık' veya '▸ Soru | Cevap' biçiminde satırlar yazdığında kartlar otomatik oluşur.",
-                                "Write lines like 'Term: Definition', 'Q: ... / A: ...', '# Heading', or '▸ Front | Back' to auto-generate flashcards."
-                            ),
+                            t("Notta 'Kavram: Açıklama', 'Soru: ... / Cevap: ...', '# Başlık' veya '▸ Soru | Cevap' biçiminde satırlar yazdığında kartlar otomatik oluşur.","Write lines like 'Term: Definition', 'Q: ... / A: ...', '# Heading', or '▸ Front | Back' to auto-generate flashcards."),
                             style = Small.copy(lineHeight = 18.sp),
                             color = Meta,
                             textAlign = TextAlign.Center
@@ -430,11 +424,11 @@ fun Library.FlashcardsDialog(
                             Button(
                                 onClick = { addDialog = true },
                                 shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                             ) {
                                 Icon(Icons.Rounded.Add, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(t("İlk Kartı Ekle", "Add First Card"), fontWeight = FontWeight.Bold)
+                                Text(t("İlk Kartı Ekle","Add First Card"), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -489,7 +483,7 @@ fun Library.FlashcardsDialog(
                         val totalSteps = reviewQueue.size.coerceAtLeast(1)
                         val doneSteps = cursor.coerceAtMost(totalSteps)
                         Text(
-                            t("Kart $doneSteps / $totalSteps", "Card $doneSteps / $totalSteps"),
+                            t("Kart {0} / {1}","Card {0} / {1}", doneSteps, totalSteps),
                             style = Small,
                             color = Meta
                         )
@@ -502,9 +496,9 @@ fun Library.FlashcardsDialog(
                                     .padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.SwapHoriz, null, tint = if (swapped) Ink else Paper, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Rounded.SwapHoriz, null, tint = if (swapped) OnGold else Paper, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text(t("Ters", "Swap"), style = Small, color = if (swapped) Ink else Paper)
+                                Text(t("Ters","Swap"), style = Small, color = if (swapped) OnGold else Paper)
                             }
                             Row(
                                 Modifier
@@ -519,7 +513,7 @@ fun Library.FlashcardsDialog(
                             ) {
                                 Icon(Icons.Rounded.Shuffle, null, tint = Gold, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text(t("Karıştır", "Shuffle"), style = Small, color = Paper)
+                                Text(t("Karıştır","Shuffle"), style = Small, color = Paper)
                             }
                         }
                     }
@@ -557,16 +551,13 @@ fun Library.FlashcardsDialog(
                             Icon(Icons.Rounded.CheckCircle, null, tint = Gold, modifier = Modifier.size(44.dp))
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                t("Oturum Tamamlandı!", "Session Complete!"),
+                                t("Oturum Tamamlandı!","Session Complete!"),
                                 style = Heading.copy(fontSize = 20.sp),
                                 color = Paper
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                t(
-                                    "Biliyorum: $sessionKnown  ·  Tekrar: $sessionAgain  ·  Başarı: %$accuracy",
-                                    "Known: $sessionKnown  ·  Again: $sessionAgain  ·  Accuracy: $accuracy%"
-                                ),
+                                t("Biliyorum: {0}  ·  Tekrar: {1}  ·  Başarı: %{2}","Known: {0}  ·  Again: {1}  ·  Accuracy: {2}%", sessionKnown, sessionAgain, accuracy),
                                 style = Small,
                                 color = Meta,
                                 textAlign = TextAlign.Center
@@ -577,10 +568,10 @@ fun Library.FlashcardsDialog(
                                     onClick = { restart(onlyUnmastered = true) },
                                     modifier = Modifier.fillMaxWidth().height(44.dp),
                                     shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                                 ) {
                                     Text(
-                                        t("Kalan $remainingUnmastered Kartı Tekrar Et", "Review $remainingUnmastered Remaining Cards"),
+                                        t("Kalan {0} Kartı Tekrar Et","Review {0} Remaining Cards", remainingUnmastered),
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -589,7 +580,7 @@ fun Library.FlashcardsDialog(
                             TextButton(onClick = { restart(onlyUnmastered = false) }) {
                                 Icon(Icons.Rounded.Refresh, null, tint = Gold, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text(t("Tüm Desteyi Baştan Çalış", "Restart Full Deck"), color = Paper)
+                                Text(t("Tüm Desteyi Baştan Çalış","Restart Full Deck"), color = Paper)
                             }
                         }
                     } else {
@@ -627,7 +618,7 @@ fun Library.FlashcardsDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = (if (flipped) t("CEVAP", "ANSWER") else t("SORU", "PROMPT")) +
+                                    text = (if (flipped) t("CEVAP","ANSWER") else t("SORU","PROMPT")) +
                                         "  ·  " + kindBadge(card.kind),
                                     style = Small.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp),
                                     color = if (flipped) Gold else Meta
@@ -661,8 +652,8 @@ fun Library.FlashcardsDialog(
                                 Icon(Icons.Rounded.Flip, null, tint = Meta, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(5.dp))
                                 Text(
-                                    text = if (flipped) t("Soruyu görmek için dokun", "Tap to view prompt")
-                                    else t("Cevabı görmek için dokun", "Tap to reveal answer"),
+                                    text = if (flipped) t("Soruyu görmek için dokun","Tap to view prompt")
+                                    else t("Cevabı görmek için dokun","Tap to reveal answer"),
                                     style = Small,
                                     color = Meta
                                 )
@@ -676,11 +667,11 @@ fun Library.FlashcardsDialog(
                                 onClick = { flipped = true },
                                 modifier = Modifier.fillMaxWidth().height(46.dp),
                                 shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = OnGold)
                             ) {
                                 Icon(Icons.Rounded.Flip, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(t("Cevabı Göster", "Show Answer"), fontWeight = FontWeight.Bold)
+                                Text(t("Cevabı Göster","Show Answer"), fontWeight = FontWeight.Bold)
                             }
                         } else {
                             Row(
@@ -705,7 +696,7 @@ fun Library.FlashcardsDialog(
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(t("Tekrar Et", "Again"), style = Small.copy(fontWeight = FontWeight.Bold), color = Danger)
+                                    Text(t("Tekrar Et","Again"), style = Small.copy(fontWeight = FontWeight.Bold), color = Danger)
                                 }
 
                                 // Hard (advance without marking mastered)
@@ -724,7 +715,7 @@ fun Library.FlashcardsDialog(
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(t("Zor", "Hard"), style = Small.copy(fontWeight = FontWeight.Bold), color = Paper)
+                                    Text(t("Zor","Hard"), style = Small.copy(fontWeight = FontWeight.Bold), color = Paper)
                                 }
 
                                 // Known (mark mastered)
@@ -742,7 +733,7 @@ fun Library.FlashcardsDialog(
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(t("Biliyorum ✓", "Known ✓"), style = Small.copy(fontWeight = FontWeight.Bold), color = Ink)
+                                    Text(t("Biliyorum ✓","Known ✓"), style = Small.copy(fontWeight = FontWeight.Bold), color = OnGold)
                                 }
                             }
                         }
@@ -757,25 +748,25 @@ fun Library.FlashcardsDialog(
         var back by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { addDialog = false },
-            title = { Text(t("Yeni Çalışma Kartı", "New Flashcard")) },
+            title = { Text(t("Yeni Çalışma Kartı","New Flashcard")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = front,
                         onValueChange = { front = it },
-                        label = { Text(t("Ön yüz (Soru / Kavram)", "Front (Question / Term)")) },
+                        label = { Text(t("Ön yüz (Soru / Kavram)","Front (Question / Term)")) },
                         maxLines = 3,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = back,
                         onValueChange = { back = it },
-                        label = { Text(t("Arka yüz (Cevap / Açıklama)", "Back (Answer / Explanation)")) },
+                        label = { Text(t("Arka yüz (Cevap / Açıklama)","Back (Answer / Explanation)")) },
                         maxLines = 4,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        t("Kart nota '▸ Soru | Cevap' biçiminde eklenir.", "Saved to note as '▸ Front | Back'."),
+                        t("Kart nota '▸ Soru | Cevap' biçiminde eklenir.","Saved to note as '▸ Front | Back'."),
                         style = Small,
                         color = Meta
                     )
@@ -790,16 +781,16 @@ fun Library.FlashcardsDialog(
                         val nextBody = if (note.body.isBlank()) line else "${note.body}\n$line"
                         change(note.copy(body = nextBody))
                         addDialog = false
-                        toast(t("Kart nota eklendi", "Card added to note"))
+                        toast(t("Kart nota eklendi","Card added to note"))
                     },
                     enabled = front.isNotBlank() && back.isNotBlank()
                 ) {
-                    Text(t("Ekle", "Add"), color = Gold)
+                    Text(t("Ekle","Add"), color = Gold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { addDialog = false }) {
-                    Text(t("İptal", "Cancel"))
+                    Text(t("İptal","Cancel"))
                 }
             }
         )
