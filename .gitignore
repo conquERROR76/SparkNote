@@ -10,6 +10,11 @@ checks/
 *.sqlite
 *.sqlite-*
 *.spark
-dist/*.apk
-dist/logos/*.png
+dist/
 vector/
+PROJECT_SPEC.md
+UI_DESIGN_GUIDE.md
+CIHAZ_TESTI.md
+TEST_RESULTS.md
+Measure-Startup.ps1
+banner.svg

@@ -47,7 +47,7 @@
 - **Küçük ekran:** Klavye açıkken yazı alanı öne çıkar.
 - **Logo:** Defterin arkasındaki halka kaldırıldı.
 
-v0.0.5 üzerine doğrudan kurulur, notlar korunur. Google Drive kurulum rehberi: [SparkNote-v0.0.5-Drive.md](dist/SparkNote-v0.0.5-Drive.md)
+v0.0.5 üzerine doğrudan kurulur, notlar korunur.
 
 ---
 
@@ -160,8 +160,6 @@ Düşük bellekli cihazları (2 GB RAM) hedefleyen mimariyle gerçek emülatör 
 | **8 GB RAM · Android 15 (API 35)** | `1.026 ms` | `~23 MB` | ✅ 28 / 28 |
 | **Asistan Hızlı Yakalama (API 35)** | `339 ms` | — | ✅ Geçti |
 
-Ayrıntılı test raporları ve cihaz doğrulama listesi: [TEST_RESULTS.md](TEST_RESULTS.md) · [CIHAZ_TESTI.md](CIHAZ_TESTI.md) · [PROJECT_SPEC.md](PROJECT_SPEC.md) · [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md)
-
 ---
 
 ## Kurulum ve Derleme
@@ -175,10 +173,6 @@ Ayrıntılı test raporları ve cihaz doğrulama listesi: [TEST_RESULTS.md](TEST
 
 - Geliştirme APK: `app/build/outputs/apk/debug/app-debug.apk`
 - Küçültülmüş (R8) APK: `app/build/outputs/apk/benchmark/app-benchmark.apk`
-- Soğuk açılış performans ölçümü:
-  ```powershell
-  .\Measure-Startup.ps1 -Serial <cihaz-seri-no> -Runs 5
-  ```
 
 ---
 
