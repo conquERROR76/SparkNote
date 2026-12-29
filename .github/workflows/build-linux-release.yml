@@ -36,7 +36,7 @@ jobs:
       - name: Package Debian (.deb) and AppImage (x64)
         working-directory: desktop
         run: |
-          npx electron-builder --linux deb AppImage --x64 \
+          npx electron-builder --linux deb AppImage --x64 --publish never \
             -c.deb.artifactName='sparknote_${version}_amd64.${ext}' \
             -c.appImage.artifactName='SparkNote-${version}.${ext}'
           ls -lh release/

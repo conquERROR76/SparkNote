@@ -4,6 +4,7 @@
   "version": "0.7.0",
   "description": "SparkNote Desktop — Local-first notes, vector drawing, voice notes, and Agenda planner by bykyo",
   "author": "bykyo",
+  "homepage": "https://github.com/conquERROR76/SparkNote",
   "license": "MIT",
   "main": "dist-electron/main.js",
   "scripts": {
