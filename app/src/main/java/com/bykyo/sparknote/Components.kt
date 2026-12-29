@@ -152,6 +152,7 @@ fun Library.toast(s:String) = Toast.makeText(context,s,Toast.LENGTH_SHORT).show(
     var mode by remember { mutableStateOf(appMode(ctx)) }
     var guide by remember { mutableStateOf<List<GuideTopic>?>(null) }
     var penOn by remember { mutableStateOf(flag("penOn")) }
+    var screenshotOn by remember { mutableStateOf(flag("screenshot")) }
     val request=rememberNeedRequester { tick.intValue++ }
     val assistant=remember(tick.intValue) { AssistantSessionBridge.isDefaultAssistant(ctx) }
     fun launch(intent: Intent) {
@@ -194,14 +195,25 @@ fun Library.toast(s:String) = Toast.makeText(context,s,Toast.LENGTH_SHORT).show(
                     }
                 TextButton(openOnboarding) {Text(t("Tüm izinleri gör","See all permissions"))}
             }
-            group(t("Yedek ve kasa","Backup & vault")) { Spacer(Modifier.height(8.dp));DataSettings() }
             group(t("Hızlı yakalama","Quick capture")) {
-                toggleRow("auto",t("Otomatik ekran görüntüsü ekle","Attach screenshots automatically"))
+                Row(Modifier.fillMaxWidth().heightIn(min=58.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Text(t("Ekran görüntüsü alma (SS)","Screenshot capture"),Modifier.weight(1f))
+                    Switch(screenshotOn,{screenshotOn=it;toggle("screenshot",it)})
+                }
+                if(screenshotOn) {
+                    toggleRow("auto",t("Otomatik ekran görüntüsü ekle","Attach screenshots automatically"))
+                } else {
+                    Text(
+                        t("Hızlı yakalamada ekran görüntüsü alınmaz ve nota eklenmez.","Screenshots are not captured or attached during quick capture."),
+                        style=Small,color=Meta
+                    )
+                }
                 toggleRow("source",t("Bağlam etiketi","Context label"))
                 CaptureRouting()
                 toggleRow("blind",t("Kilit ekranında kör yakalama","Blind capture on lock screen"))
                 Text(t("Kilitliyken yalnızca yeni metin yazabilirsin.","Only new text can be entered while locked."),style=Small,color=Meta)
             }
+            group(t("Yedek ve kasa","Backup & vault")) { Spacer(Modifier.height(8.dp));DataSettings() }
             group(t("Kalem ve tuval","Pen & canvas")) {
                 Row(Modifier.fillMaxWidth().heightIn(min=58.dp),verticalAlignment=Alignment.CenterVertically) {
                     Text(t("Bu cihazda kalem kullanıyorum","I use a stylus on this device"),Modifier.weight(1f))

@@ -49,7 +49,7 @@ class Library(val context: Context) {
         settings.edit().putStringSet("lockedFolders",lockedFolders.map { it.toString() }.toSet()).apply()
     }
     val en get() = Lang.code != "tr"
-    fun flag(key: String) = settings.getBoolean(key, key == "auto" || key == "source" || key == "penOn")
+    fun flag(key: String) = settings.getBoolean(key, key == "screenshot" || key == "auto" || key == "source" || key == "penOn")
     fun toggle(key: String, value: Boolean) {
         settings.edit().putBoolean(key,value).apply()
         appLock=flag("appLock")

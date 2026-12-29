@@ -175,6 +175,8 @@
 "See all permissions": "Показать все разрешения",
 "Backup & vault": "Резервная копия и хранилище",
 "Quick capture": "Быстрая заметка",
+"Screenshot capture": "Снимок экрана (скриншот)",
+"Screenshots are not captured or attached during quick capture.": "При быстрой заметке скриншоты не снимаются и не прикрепляются.",
 "Attach screenshots automatically": "Автоматически прикреплять скриншоты",
 "Context label": "Метка контекста",
 "Blind capture on lock screen": "Запись вслепую на экране блокировки",

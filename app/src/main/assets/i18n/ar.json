@@ -175,6 +175,8 @@
 "See all permissions": "عرض كل الأذونات",
 "Backup & vault": "النسخ الاحتياطي والخزنة",
 "Quick capture": "التدوين السريع",
+"Screenshot capture": "التقاط لقطة الشاشة",
+"Screenshots are not captured or attached during quick capture.": "لن يتم التقاط لقطات الشاشة أو إرفاقها أثناء التدوين السريع.",
 "Attach screenshots automatically": "إرفاق لقطات الشاشة تلقائياً",
 "Context label": "تسمية السياق",
 "Blind capture on lock screen": "التقاط مخفي على شاشة القفل",

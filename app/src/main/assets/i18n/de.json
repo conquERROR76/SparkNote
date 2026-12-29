@@ -175,6 +175,8 @@
 "See all permissions": "Alle Berechtigungen anzeigen",
 "Backup & vault": "Backup & Tresor",
 "Quick capture": "Schnellnotiz",
+"Screenshot capture": "Screenshot-Aufnahme",
+"Screenshots are not captured or attached during quick capture.": "Bei der Schnellnotiz werden keine Screenshots aufgenommen oder angehängt.",
 "Attach screenshots automatically": "Screenshots automatisch anhängen",
 "Context label": "Kontext-Label",
 "Blind capture on lock screen": "Blinderfassung auf Sperrbildschirm",

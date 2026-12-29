@@ -8,25 +8,31 @@
 <br />
 *Offline-First, AES-256 Encrypted Android Notebook with Stylus Canvas, Audio Studio & Google Drive Sync*
 
-[![Release](https://img.shields.io/badge/Release-v0.6.0-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SparkNote/releases)
+[![Release](https://img.shields.io/badge/Release-v0.6.1-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SparkNote/releases)
 [![bykyo](https://img.shields.io/badge/bykyo-Brand%20Theme-18181d?style=for-the-badge&labelColor=0d0d0f)](https://buymeacoffee.com/bykyo)
 [![Language](https://img.shields.io/badge/Language-TR%20%7C%20EN%20%7C%20AR%20%7C%20RU%20%7C%20DE-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
 [![License](https://img.shields.io/badge/License-Private-18181d?style=for-the-badge&labelColor=0d0d0f)](#lisans-ve-üçüncü-parti-bileşenler)
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20Universal%20APK-18181d?style=for-the-badge&logo=android&logoColor=ffdd00&labelColor=0d0d0f)](https://github.com/conquERROR76/SparkNote/releases/latest)
 [![Kotlin + Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-18181d?style=for-the-badge&logo=kotlin&logoColor=ffdd00&labelColor=0d0d0f)](#mimari)
-[![Encryption](https://img.shields.io/badge/AES--256--GCM-SQLite%20%2B%20Drive-18181d?style=for-the-badge&logo=googledrive&logoColor=ffdd00&labelColor=0d0d0f)](#v060-yenilikleri)
+[![Encryption](https://img.shields.io/badge/AES--256--GCM-SQLite%20%2B%20Drive-18181d?style=for-the-badge&logo=googledrive&logoColor=ffdd00&labelColor=0d0d0f)](#v061-yenilikleri)
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Destek%20Ol%20%2F%20Support-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=ffdd00&labelColor=18181d)](https://buymeacoffee.com/bykyo)
 [![Öneri / Geri Bildirim](https://img.shields.io/badge/GitHub-%C3%96neri%20%2F%20Feedback-0d0d0f?style=for-the-badge&logo=github&logoColor=ffdd00&labelColor=18181d)](https://github.com/conquERROR76/SparkNote/issues)
 
-[İndir (Releases)](https://github.com/conquERROR76/SparkNote/releases) · [v0.6.0 Yenilikleri](#v060-yenilikleri) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#mimari) · [Performans](#performans) · [Kurulum ve Derleme](#kurulum-ve-derleme)
+[İndir (Releases)](https://github.com/conquERROR76/SparkNote/releases) · [v0.6.1 Yenilikleri](#v061-yenilikleri) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#mimari) · [Performans](#performans) · [Kurulum ve Derleme](#kurulum-ve-derleme)
 
 </div>
 
 ---
 
-## v0.6.0 Yenilikleri
+## v0.6.1 Yenilikleri
+
+- **Ortalanmış logo:** Uygulama başlatıcı simgesi ve uygulama içi marka logosu optik olarak merkezlendi.
+- **İsteğe bağlı ekran görüntüsü (SS) ayarı:** **Ayarlar → Hızlı yakalama** bölümüne **Ekran görüntüsü alma (SS)** anahtarı eklendi; kapatıldığında hızlı yakalama sırasında ekran görüntüsü alınmaz ve nota eklenmez, açıkken otomatik ekleme ayrıca açılıp kapatılabilir.
+- **v0.6.0 üzerine doğrudan kurulur**, mevcut notlar ve ayarlar korunur.
+
+### v0.6.0 Yenilikleri
 
 **Dört kullanım biçimi.** İlk açılışta seçilir, Ayarlar'dan değiştirilir:
 

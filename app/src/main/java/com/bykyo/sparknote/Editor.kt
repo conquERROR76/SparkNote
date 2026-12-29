@@ -257,7 +257,7 @@ class CaptureActivity : PenActivity() {
         }
     }
     LaunchedEffect(session?.screenshot) {
-        if(!blind && flag("auto") && session?.screenshot!=null) attach(session.screenshot)
+        if(!blind && flag("screenshot") && flag("auto") && session?.screenshot!=null) attach(session.screenshot)
     }
     LaunchedEffect(session?.assistReceived) {
         if(!blind && flag("source") && session?.assistReceived==true) {
@@ -335,7 +335,7 @@ class CaptureActivity : PenActivity() {
                 var aiMenuOpen by remember { mutableStateOf(false) }
                 var includeShot by remember { mutableStateOf(false) }
                 val kavsakHaptic = LocalHapticFeedback.current
-                val hasShot = session.screenshot != null
+                val hasShot = flag("screenshot") && session.screenshot != null
                 Row(
                     Modifier.fillMaxWidth().padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -457,7 +457,9 @@ class CaptureActivity : PenActivity() {
                 CanvasQuickTools(tools)
                 ScanTools(draft,::change)
                 if(session!=null) {
-                    Action(Icons.Rounded.Screenshot,t("Ekran görüntüsü ekle","Attach screenshot")) {attach(session.screenshot)}
+                    if(flag("screenshot")) {
+                        Action(Icons.Rounded.Screenshot,t("Ekran görüntüsü ekle","Attach screenshot")) {attach(session.screenshot)}
+                    }
                     Action(Icons.Rounded.TextSnippet,t("Ekran metni","Screen text")) {
                         session.assistText?.let {change(draft.copy(body=(draft.body+"\n"+it).trimStart()))} ?: toast(unavailable)
                     }

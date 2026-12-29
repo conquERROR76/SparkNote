@@ -51,6 +51,7 @@ object AssistantSessionBridge {
 
     const val PREFS_NAME = "settings"
     const val PREF_BLIND = "blind"
+    const val PREF_SCREENSHOT = "screenshot"
     const val CAPTURE_ACTIVITY_CLASS = "com.bykyo.sparknote.CaptureActivity"
     const val EXTRA_SESSION_ID = "com.bykyo.sparknote.extra.SESSION_ID"
     const val EXTRA_BLIND_MODE = "com.bykyo.sparknote.extra.BLIND_MODE"
@@ -163,9 +164,11 @@ object AssistantSessionBridge {
      */
     fun requestFreshCapture(includeScreenshot: Boolean = true, includeAssist: Boolean = true): Boolean {
         val service = activeServiceRef?.get() ?: return false
+        val screenshotAllowed = service.getSharedPreferences(PREFS_NAME, 0)
+            .getBoolean(PREF_SCREENSHOT, true)
         var flags = 0
         if (includeAssist) flags = flags or VoiceInteractionSession.SHOW_WITH_ASSIST
-        if (includeScreenshot) flags = flags or VoiceInteractionSession.SHOW_WITH_SCREENSHOT
+        if (includeScreenshot && screenshotAllowed) flags = flags or VoiceInteractionSession.SHOW_WITH_SCREENSHOT
         return runCatching {
             service.showSession(Bundle(), flags)
             true
@@ -307,6 +310,11 @@ class SparkAssistantSession(context: Context) : VoiceInteractionSession(context)
 
     override fun onHandleScreenshot(screenshot: Bitmap?) {
         if (currentSessionId == 0L || currentSessionLocked || isDeviceLocked()) {
+            return
+        }
+        val screenshotEnabled = context.getSharedPreferences(AssistantSessionBridge.PREFS_NAME, 0)
+            .getBoolean(AssistantSessionBridge.PREF_SCREENSHOT, true)
+        if (!screenshotEnabled) {
             return
         }
         val safeBitmap = screenshot?.toSoftwareBitmapIfHardware()
