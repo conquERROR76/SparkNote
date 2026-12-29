@@ -66,14 +66,36 @@ fun Library.toast(s:String) = Toast.makeText(context,s,Toast.LENGTH_SHORT).show(
         .combinedClickable(onLongClick=more,onClick=click).padding(start=16.dp,top=12.dp,bottom=12.dp),
         verticalAlignment=Alignment.CenterVertically) {
         if(n.kind!=Kind.PAGE) {
-            Icon(if(n.kind==Kind.BOOK) Icons.Rounded.MenuBook else Icons.Rounded.FolderOpen,null,tint=Gold)
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Gold.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    if (n.id in lockedFolders) Icons.Rounded.Lock
+                    else if (n.kind == Kind.BOOK) Icons.Rounded.MenuBook
+                    else Icons.Rounded.FolderOpen,
+                    null,
+                    tint = Gold
+                )
+            }
             Spacer(Modifier.width(12.dp))
         } else if(n.images.isNotEmpty()) {
             Thumb(n.images.first(),56);Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(label(n),style=Body.copy(fontWeight=FontWeight.Bold),maxLines=1,overflow=TextOverflow.Ellipsis)
-            if(n.body.isNotBlank()) Text(n.body,style=Body.copy(fontSize=14.sp,lineHeight=20.sp),color=Meta,maxLines=2,overflow=TextOverflow.Ellipsis)
+            if (n.kind != Kind.PAGE) {
+                val childCount = remember(notes, n.id) { notes.count { it.parent == n.id && it.trash == 0L } }
+                Text(
+                    if (n.kind == Kind.BOOK) t("Defter · {0} sayfa", "Notebook · {0} pages", childCount)
+                    else t("Klasör · {0} öğe", "Folder · {0} items", childCount),
+                    style = Small,
+                    color = Gold
+                )
+            } else if(n.body.isNotBlank()) Text(n.body,style=Body.copy(fontSize=14.sp,lineHeight=20.sp),color=Meta,maxLines=2,overflow=TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment=Alignment.CenterVertically) {
                 if(n.audio.isNotEmpty()) Icon(Icons.Rounded.GraphicEq,null,Modifier.size(15.dp),Gold)
@@ -117,7 +139,7 @@ fun Library.toast(s:String) = Toast.makeText(context,s,Toast.LENGTH_SHORT).show(
             filter==4 -> t("Sesli not yok","No voice notes")
             else -> t("İlk notunu yaz","Write your first note")
         },style=Heading.copy(fontSize=20.sp))
-        if(!search && filter==0 && !detail) Text(t("Not için + tuşuna dokun.\nKlasör veya defter için basılı tut.","Tap + for a note.\nHold for a folder or notebook."),
+        if(!search && filter==0 && !detail) Text(t("Hızlı sayfa için sarı + tuşuna,\nklasör veya defter için yanındaki + tuşuna dokun.","Tap the gold + for a quick page,\nor the secondary + for a folder or notebook."),
             Modifier.padding(top=8.dp),color=Meta,style=Body.copy(fontSize=14.sp,lineHeight=21.sp),textAlign=androidx.compose.ui.text.style.TextAlign.Center)
     }
 }

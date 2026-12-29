@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.*
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.*
@@ -122,7 +123,24 @@ class CaptureActivity : PenActivity() {
     val readOnly=initial.source.startsWith("Peer:") && initial.source.contains(" · RO · ")
     val blind=session?.isBlindMode==true
     var draft by remember { mutableStateOf(initial) }
-    val tools=remember { PenTools().also { it.finger=!(flag("penOn") && flag("penOnly")) } }
+    val tools = remember {
+        PenTools().also {
+            it.finger = !(flag("penOn") && flag("penOnly"))
+            it.stylusLiftLevel = StylusDistanceConfig.liftLevel(settings)
+            it.stylusTailTrim = StylusDistanceConfig.tailTrimEnabled(settings)
+        }
+    }
+    var textFormat by remember(initial.id) { mutableStateOf(NoteTextFormatStore.load(context, initial.id)) }
+    var bodyField by remember(initial.id) { mutableStateOf(TextFieldValue(initial.body)) }
+    LaunchedEffect(draft.body) {
+        if (bodyField.text != draft.body) {
+            bodyField = TextFieldValue(draft.body, androidx.compose.ui.text.TextRange(draft.body.length))
+        }
+    }
+    fun updateFormat(next: NoteTextFormat) {
+        textFormat = next
+        NoteTextFormatStore.save(context, draft.id, next)
+    }
     val focusManager=LocalFocusManager.current
     var dirty by remember { mutableStateOf(false) }
     var reminder by remember { mutableStateOf(false) }
@@ -145,6 +163,12 @@ class CaptureActivity : PenActivity() {
         draft=n
         dirty=true
         checkpoint(n)
+    }
+    fun applyBodyField(next: TextFieldValue) {
+        bodyField = next
+        if (next.text != draft.body) {
+            change(draft.copy(body = next.text))
+        }
     }
     fun flush() {
         if(!dirty) return
@@ -308,9 +332,27 @@ class CaptureActivity : PenActivity() {
             // Ink coordinates are absolute, so the page keeps one direction in every language.
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    WritingSurface(draft,tools,requester,Modifier.fillMaxSize(),
-                        { change(draft.copy(body=it)) },{ change(draft.copy(sheet=it)) })
+                    WritingSurface(
+                        note = draft,
+                        tools = tools,
+                        requester = requester,
+                        modifier = Modifier.fillMaxSize(),
+                        textFormat = textFormat,
+                        bodyFieldValue = bodyField,
+                        onBodyFieldChange = { applyBodyField(it) },
+                        text = { change(draft.copy(body = it)) },
+                        paper = { change(draft.copy(sheet = it)) }
+                    )
                 }
+            }
+            if (!blind && !readOnly && !tools.drawing && tools.textFormatOpen) {
+                RichTextFormatBar(
+                    format = textFormat,
+                    onFormatChange = ::updateFormat,
+                    onWrap = { marker -> applyBodyField(wrapInlineSelection(bodyField, marker)) },
+                    onLinePrefix = { prefix -> applyBodyField(toggleCurrentLinePrefix(bodyField, prefix)) },
+                    onAddTextBox = { tools.addTextBoxSignal++ }
+                )
             }
             if(!blind && !readOnly && !tools.drawing) {
                 NoteLinkAutocompleteBar(draft,hidden,::change) { newTitle ->
@@ -436,6 +478,20 @@ class CaptureActivity : PenActivity() {
                 }
                 if(tools.drawing) PenControls(tools,draft.sheet) { change(draft.copy(sheet=it)) }
                 else {
+                Action(
+                    Icons.Rounded.FormatSize,
+                    t("Yazı seçenekleri", "Text formatting"),
+                    if (tools.textFormatOpen) Gold else Paper
+                ) {
+                    tools.textFormatOpen = !tools.textFormatOpen
+                }
+                Action(
+                    Icons.Rounded.TextFields,
+                    t("Ekstra metin kutusu ekle", "Add floating text box"),
+                    Gold
+                ) {
+                    tools.addTextBoxSignal++
+                }
                 Action(Icons.Rounded.PhotoCamera,t("Fotoğraf çek","Take photo"),Gold) {
                     pendingPhoto=UUID.randomUUID().toString()+".jpg"
                     val dir=File(ctx.cacheDir,"camera").apply {mkdirs()}
@@ -535,4 +591,204 @@ class CaptureActivity : PenActivity() {
         )
     }
     preview?.let { Dialog({preview=null}) { Box(Modifier.clickable {preview=null}) {Thumb(it,720)} } }
+}
+
+@Composable
+private fun Library.RichTextFormatBar(
+    format: NoteTextFormat,
+    onFormatChange: (NoteTextFormat) -> Unit,
+    onWrap: (String) -> Unit,
+    onLinePrefix: (String) -> Unit,
+    onAddTextBox: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(CardBg)
+            .border(1.dp, Line, RoundedCornerShape(16.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Row 1: Alignment + Inline formatting (Bold, Italic, Underline, Strike, Highlight, H1/H2, Quote, Code)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val alignButtons = listOf(
+                Triple(TextAlignMode.START, Icons.AutoMirrored.Rounded.FormatAlignLeft, t("Sola dayalı", "Align left")),
+                Triple(TextAlignMode.CENTER, Icons.Rounded.FormatAlignCenter, t("Ortala", "Center")),
+                Triple(TextAlignMode.END, Icons.AutoMirrored.Rounded.FormatAlignRight, t("Sağa dayalı", "Align right")),
+                Triple(TextAlignMode.JUSTIFY, Icons.Rounded.FormatAlignJustify, t("İki yana yasla", "Justify"))
+            )
+            alignButtons.forEach { (mode, icon, desc) ->
+                val active = format.align == mode
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) Gold else Lift)
+                        .clickable { onFormatChange(format.copy(align = mode)) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, desc, tint = if (active) OnGold else Paper, modifier = Modifier.size(18.dp))
+                }
+            }
+
+            Box(Modifier.width(1.dp).height(20.dp).background(Line))
+
+            @Composable
+            fun inlineChip(icon: ImageVector, desc: String, onClick: () -> Unit) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Lift)
+                        .clickable(onClick = onClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, desc, tint = Paper, modifier = Modifier.size(18.dp))
+                }
+            }
+
+            inlineChip(Icons.Rounded.FormatBold, t("Kalın", "Bold")) { onWrap("**") }
+            inlineChip(Icons.Rounded.FormatItalic, t("İtalik", "Italic")) { onWrap("*") }
+            inlineChip(Icons.Rounded.FormatUnderlined, t("Altı çizili", "Underline")) { onWrap("__") }
+            inlineChip(Icons.Rounded.StrikethroughS, t("Üstü çizili", "Strikethrough")) { onWrap("~~") }
+            inlineChip(Icons.Rounded.BorderColor, t("Vurgula", "Highlight")) { onWrap("==") }
+
+            Box(Modifier.width(1.dp).height(20.dp).background(Line))
+
+            listOf("H1" to "# ", "H2" to "## ", "H3" to "### ").forEach { (label, prefix) ->
+                Box(
+                    modifier = Modifier
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Lift)
+                        .clickable { onLinePrefix(prefix) }
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(label, style = Small.copy(fontWeight = FontWeight.Bold), color = Paper)
+                }
+            }
+            inlineChip(Icons.Rounded.FormatQuote, t("Alıntı", "Quote")) { onLinePrefix("> ") }
+            inlineChip(Icons.Rounded.Code, t("Kod", "Code")) { onWrap("`") }
+        }
+
+        // Row 2: Font size, Line spacing, Font family, Add floating text box
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Font size controls
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Lift)
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onFormatChange(format.copy(fontSizeSp = (format.fontSizeSp - 2f).coerceAtLeast(12f))) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("A-", style = Small.copy(fontWeight = FontWeight.Bold), color = Paper)
+                }
+                Text(
+                    "${format.fontSizeSp.toInt()}pt",
+                    style = Small.copy(fontWeight = FontWeight.Bold),
+                    color = Gold,
+                    modifier = Modifier.padding(horizontal = 6.dp)
+                )
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onFormatChange(format.copy(fontSizeSp = (format.fontSizeSp + 2f).coerceAtMost(28f))) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("A+", style = Small.copy(fontWeight = FontWeight.Bold), color = Paper)
+                }
+            }
+
+            // Line spacing presets
+            val spacings = listOf(
+                1.25f to t("Sıkı", "Tight"),
+                1.50f to t("Normal", "Normal"),
+                1.85f to t("Ferah", "Wide")
+            )
+            spacings.forEach { (lh, label) ->
+                val active = kotlin.math.abs(format.lineHeightMultiplier - lh) < 0.08f
+                Box(
+                    modifier = Modifier
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) Gold else Lift)
+                        .clickable { onFormatChange(format.copy(lineHeightMultiplier = lh)) }
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label,
+                        style = Small.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium),
+                        color = if (active) OnGold else Paper
+                    )
+                }
+            }
+
+            Box(Modifier.width(1.dp).height(18.dp).background(Line))
+
+            // Font family
+            NoteFontKind.entries.forEach { kind ->
+                val active = format.fontKind == kind
+                Box(
+                    modifier = Modifier
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (active) Gold else Lift)
+                        .clickable { onFormatChange(format.copy(fontKind = kind)) }
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        tx(kind.tr, kind.en),
+                        style = Small.copy(
+                            fontFamily = kind.toCompose(),
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                        ),
+                        color = if (active) OnGold else Paper
+                    )
+                }
+            }
+
+            Box(Modifier.width(1.dp).height(18.dp).background(Line))
+
+            // Quick add floating text box chip
+            Row(
+                modifier = Modifier
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Gold.copy(alpha = 0.16f))
+                    .border(1.dp, Gold.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                    .clickable(onClick = onAddTextBox)
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(Icons.Rounded.TextFields, null, tint = Gold, modifier = Modifier.size(14.dp))
+                Text(t("+ Metin kutusu", "+ Text box"), style = Small.copy(fontWeight = FontWeight.Bold), color = Gold)
+            }
+        }
+    }
 }

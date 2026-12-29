@@ -2,6 +2,7 @@ package com.bykyo.sparknote
 
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.content.SharedPreferences
 import android.hardware.input.InputManager
 import android.os.Build
 import android.view.InputDevice
@@ -12,6 +13,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +26,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Refresh
@@ -32,13 +38,19 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,11 +64,63 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+
+/**
+ * Controls stylus lift-off / hover-distance rejection so tablets whose active pen
+ * keeps reporting faint residual pressure or hover contact while lifting between letters
+ * break strokes cleanly without dragging connecting tails.
+ */
+object StylusDistanceConfig {
+    private const val KEY_LIFT_LEVEL = "stylus_lift_level"
+    private const val KEY_TAIL_TRIM = "stylus_tail_trim"
+
+    fun liftLevel(prefs: SharedPreferences): Float =
+        prefs.getFloat(KEY_LIFT_LEVEL, 0.20f).coerceIn(0f, 1f)
+
+    fun setLiftLevel(prefs: SharedPreferences, value: Float) {
+        prefs.edit().putFloat(KEY_LIFT_LEVEL, value.coerceIn(0f, 1f)).apply()
+    }
+
+    fun tailTrimEnabled(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(KEY_TAIL_TRIM, true)
+
+    fun setTailTrimEnabled(prefs: SharedPreferences, enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TAIL_TRIM, enabled).apply()
+    }
+
+    /** Minimum stylus pressure required to keep writing (0..0.38). */
+    fun minContactPressure(level: Float): Float {
+        val clamped = level.coerceIn(0f, 1f)
+        return if (clamped <= 0.01f) 0f else clamped * 0.36f
+    }
+
+    /** Maximum allowed AXIS_DISTANCE while writing; above this breaks stroke immediately. */
+    fun maxContactDistance(level: Float): Float {
+        val clamped = level.coerceIn(0f, 1f)
+        if (clamped <= 0.01f) return Float.POSITIVE_INFINITY
+        return (1.0f - clamped * 0.92f).coerceIn(0.05f, 1.0f)
+    }
+
+    /**
+     * Returns true when the stylus sample represents a lifted/hovering pen that should
+     * NOT draw ink (breaks the current stroke cleanly).
+     */
+    fun shouldBreakContact(pressure: Float, distance: Float, level: Float): Boolean {
+        if (level <= 0.01f) return false
+        val minP = minContactPressure(level)
+        if (pressure in 0f..<minP) return true
+        if (distance > 0f && distance > maxContactDistance(level)) return true
+        return false
+    }
+}
 
 enum class StylusModel(
     val id: String,
@@ -234,14 +298,27 @@ abstract class PenActivity : ComponentActivity() {
     internal var keyListener: ((Int) -> Unit)? = null
     internal var onPen: ((Int) -> Unit)? = null
     internal var hover: ((MotionEvent) -> Unit)? = null
+    internal var stylusMetricsListener: ((pressure: Float, distance: Float, hovering: Boolean) -> Unit)? = null
     internal var lastStylusDevice: String? = null
+    @Volatile internal var lastStylusDistance: Float = 0f
+    @Volatile internal var lastStylusPressure: Float = 0f
     private var buttons = 0
 
     private fun pointer(e: MotionEvent) {
-        if (e.pointerCount == 0 || e.getToolType(0) != MotionEvent.TOOL_TYPE_STYLUS) return
+        if (e.pointerCount == 0) return
+        val tool = e.getToolType(0)
+        if (tool != MotionEvent.TOOL_TYPE_STYLUS && tool != MotionEvent.TOOL_TYPE_ERASER) return
         if (lastStylusDevice == null) {
             e.device?.name?.let { lastStylusDevice = it }
         }
+        val hovering = e.actionMasked == MotionEvent.ACTION_HOVER_ENTER ||
+            e.actionMasked == MotionEvent.ACTION_HOVER_MOVE ||
+            e.actionMasked == MotionEvent.ACTION_HOVER_EXIT
+        val dist = e.getAxisValue(MotionEvent.AXIS_DISTANCE)
+        val press = if (hovering) 0f else e.pressure
+        lastStylusDistance = if (e.actionMasked == MotionEvent.ACTION_HOVER_EXIT) 0f else dist
+        lastStylusPressure = press
+        stylusMetricsListener?.invoke(press, dist, hovering)
         hover?.invoke(e)
         val pressed = e.buttonState and buttons.inv()
         buttons = e.buttonState
@@ -421,6 +498,9 @@ internal fun Library.StylusSettings() {
                 }
             }
         }
+
+        // Stylus Lift-Off / Distance Separation Settings + Live Test Pad
+        StylusDistanceSettingsCard(activity)
     }
 
     // Action + hardware key binding dialog when user taps a button callout
@@ -667,6 +747,237 @@ private fun StylusGraphic(model: StylusModel, modifier: Modifier = Modifier) {
                 cap = StrokeCap.Round
             )
             drawCircle(Gold, 4.dp.toPx(), Offset(btn2X, h * 0.14f))
+        }
+    }
+}
+
+@Composable
+private fun Library.StylusDistanceSettingsCard(activity: PenActivity) {
+    var liftLevel by remember { mutableFloatStateOf(StylusDistanceConfig.liftLevel(settings)) }
+    var tailTrim by remember { mutableStateOf(StylusDistanceConfig.tailTrimEnabled(settings)) }
+    var livePressure by remember { mutableFloatStateOf(0f) }
+    var liveDistance by remember { mutableFloatStateOf(0f) }
+    var liveHovering by remember { mutableStateOf(false) }
+
+    val testStrokes = remember { mutableStateListOf<List<Offset>>() }
+    val activeTestStroke = remember { mutableStateListOf<Offset>() }
+
+    DisposableEffect(activity) {
+        activity.stylusMetricsListener = { pressure, dist, hovering ->
+            livePressure = pressure
+            liveDistance = dist
+            liveHovering = hovering
+        }
+        onDispose { activity.stylusMetricsListener = null }
+    }
+
+    val presets = listOf(
+        0.00f to t("Kapalı", "Off"),
+        0.15f to t("Hassas", "Light"),
+        0.30f to t("Dengeli", "Balanced"),
+        0.55f to t("Temiz ayrım", "Clean split"),
+        0.80f to t("Yüksek", "High")
+    )
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Ink)
+            .border(1.dp, Line, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    t("Kalem uzaklık ve kalkış ayarı", "Stylus lift & distance setting"),
+                    style = Body.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                    color = Paper
+                )
+                Text(
+                    t(
+                        "Kalemi yukarı kaldırırken harflerin uçları birbirine değiyorsa eşiği artır.",
+                        "Increase threshold if letter tips connect while lifting your stylus."
+                    ),
+                    style = Small,
+                    color = Meta
+                )
+            }
+            Text(
+                "${(liftLevel * 100).roundToInt()}%",
+                style = Body.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                color = Gold
+            )
+        }
+
+        // Preset pills
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            presets.forEach { (value, label) ->
+                val active = kotlin.math.abs(liftLevel - value) < 0.04f
+                Box(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (active) Gold else Lift)
+                        .border(1.dp, if (active) Gold else Line, CircleShape)
+                        .clickable {
+                            liftLevel = value
+                            StylusDistanceConfig.setLiftLevel(settings, value)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        label,
+                        style = Small.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium),
+                        color = if (active) OnGold else Paper
+                    )
+                }
+            }
+        }
+
+        Slider(
+            value = liftLevel,
+            onValueChange = {
+                liftLevel = it
+                StylusDistanceConfig.setLiftLevel(settings, it)
+            },
+            valueRange = 0f..1f,
+            colors = SliderDefaults.colors(
+                thumbColor = Gold,
+                activeTrackColor = Gold,
+                inactiveTrackColor = Line
+            )
+        )
+
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(
+                    t("Kalkış kuyruğunu otomatik temizle", "Auto-trim lift-off tails"),
+                    style = Body.copy(fontSize = 13.sp),
+                    color = Paper
+                )
+                Text(
+                    t(
+                        "Kalem kalkarken oluşan ince bağlantı çizgilerini kırpar.",
+                        "Strips faint trailing hairlines when lifting between letters."
+                    ),
+                    style = Small,
+                    color = Meta
+                )
+            }
+            Switch(
+                checked = tailTrim,
+                onCheckedChange = {
+                    tailTrim = it
+                    StylusDistanceConfig.setTailTrimEnabled(settings, it)
+                }
+            )
+        }
+
+        HorizontalDivider(color = Line)
+
+        // Interactive Mini Calibration Pad
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                t("Test alanı · Harf yazıp dene", "Test pad · Write letters to test"),
+                style = Small.copy(fontWeight = FontWeight.Bold),
+                color = Gold,
+                modifier = Modifier.weight(1f)
+            )
+            if (livePressure > 0f || liveDistance > 0f || liveHovering) {
+                Text(
+                    t(
+                        "B: {0}% · U: {1}",
+                        "P: {0}% · D: {1}",
+                        (livePressure * 100).roundToInt(),
+                        String.format(java.util.Locale.US, "%.2f", liveDistance)
+                    ),
+                    style = Small,
+                    color = Meta
+                )
+            }
+            if (testStrokes.isNotEmpty()) {
+                Action(Icons.Rounded.DeleteOutline, t("Temizle", "Clear"), Meta) {
+                    testStrokes.clear()
+                    activeTestStroke.clear()
+                }
+            }
+        }
+
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(92.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(CardBg)
+                .border(1.dp, Line, RoundedCornerShape(12.dp))
+                .pointerInput(liftLevel) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val isStylus = down.type == PointerType.Stylus
+                        down.consume()
+                        var lifted = isStylus && StylusDistanceConfig.shouldBreakContact(
+                            down.pressure,
+                            activity.lastStylusDistance,
+                            liftLevel
+                        )
+                        if (!lifted) activeTestStroke.add(down.position)
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val p = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            p.consume()
+                            if (!p.pressed) break
+                            val nowBreak = isStylus && StylusDistanceConfig.shouldBreakContact(
+                                p.pressure,
+                                activity.lastStylusDistance,
+                                liftLevel
+                            )
+                            if (nowBreak) {
+                                if (activeTestStroke.isNotEmpty()) {
+                                    testStrokes.add(activeTestStroke.toList())
+                                    activeTestStroke.clear()
+                                }
+                                lifted = true
+                            } else {
+                                if (lifted) lifted = false
+                                activeTestStroke.add(p.position)
+                            }
+                        }
+                        if (activeTestStroke.isNotEmpty()) {
+                            testStrokes.add(activeTestStroke.toList())
+                            activeTestStroke.clear()
+                        }
+                    }
+                }
+        ) {
+            Canvas(Modifier.matchParentSize()) {
+                val guideY = size.height * 0.65f
+                drawLine(Line.copy(alpha = 0.55f), Offset(12.dp.toPx(), guideY), Offset(size.width - 12.dp.toPx(), guideY), 1.dp.toPx())
+                fun drawPts(pts: List<Offset>) {
+                    if (pts.size == 1) {
+                        drawCircle(Gold, 2.dp.toPx(), pts.first())
+                        return
+                    }
+                    for (i in 1 until pts.size) {
+                        drawLine(Gold, pts[i - 1], pts[i], 2.5.dp.toPx(), StrokeCap.Round)
+                    }
+                }
+                testStrokes.forEach { drawPts(it) }
+                if (activeTestStroke.isNotEmpty()) drawPts(activeTestStroke)
+            }
+            if (testStrokes.isEmpty() && activeTestStroke.isEmpty()) {
+                Text(
+                    t("a  b  c  yazarak kalkış mesafesini test et", "Write  a  b  c  to test lift separation"),
+                    style = Small,
+                    color = Meta.copy(alpha = 0.7f),
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
         }
     }
 }

@@ -1,9 +1,77 @@
 package com.bykyo.sparknote
 
+import androidx.compose.ui.graphics.Color
 import java.io.*
 import java.util.UUID
 
 data class Dot(val x: Float, val y: Float, val pressure: Float = 1f)
+
+enum class PenType(val code: Int, val tr: String, val en: String) {
+    BALLPOINT(0, "Tükenmez", "Ballpoint"),
+    FOUNTAIN(1, "Dolma kalem", "Fountain"),
+    HIGHLIGHTER(2, "Fosforlu", "Highlighter"),
+    PENCIL(3, "Kurşun kalem", "Pencil"),
+    DASHED(4, "Kesik çizgi", "Dashed"),
+    NEON(5, "Neon", "Neon");
+
+    companion object {
+        fun fromCode(code: Int): PenType = entries.firstOrNull { it.code == code } ?: BALLPOINT
+    }
+}
+
+data class InkSwatch(
+    val index: Int,
+    val tr: String,
+    val en: String,
+    val darkPaperArgb: Int,
+    val lightPaperArgb: Int
+)
+
+object InkPalette {
+    val swatches: List<InkSwatch> = listOf(
+        InkSwatch(0, "Otomatik", "Auto", 0xFFF5F5F7.toInt(), 0xFF0D0D0F.toInt()),
+        InkSwatch(1, "bykyo Sarı", "bykyo Gold", 0xFFFFDD00.toInt(), 0xFFBD6200.toInt()),
+        InkSwatch(2, "Mavi", "Blue", 0xFF8EB6FF.toInt(), 0xFF2854B6.toInt()),
+        InkSwatch(3, "Kırmızı", "Red", 0xFFFF6B6B.toInt(), 0xFFD32F2F.toInt()),
+        InkSwatch(4, "Yeşil", "Green", 0xFF34D399.toInt(), 0xFF15803D.toInt()),
+        InkSwatch(5, "Mor", "Purple", 0xFFC084FC.toInt(), 0xFF7E22CE.toInt()),
+        InkSwatch(6, "Turuncu", "Orange", 0xFFFB923C.toInt(), 0xFFEA580C.toInt()),
+        InkSwatch(7, "Pembe", "Pink", 0xFFF472B6.toInt(), 0xFFDB2777.toInt()),
+        InkSwatch(8, "Turkuaz", "Teal", 0xFF2DD4BF.toInt(), 0xFF0F766E.toInt()),
+        InkSwatch(9, "Gri", "Gray", 0xFF9CA3AF.toInt(), 0xFF4B5563.toInt())
+    )
+
+    fun packTone(colorIndex: Int, penType: PenType = PenType.BALLPOINT): Int =
+        (colorIndex.coerceIn(0, swatches.lastIndex) and 0xFF) or ((penType.code and 0x0F) shl 8)
+
+    fun colorIndex(tone: Int): Int = (tone and 0xFF).coerceIn(0, swatches.lastIndex)
+
+    fun penType(tone: Int): PenType = PenType.fromCode((tone ushr 8) and 0x0F)
+
+    fun colorArgb(tone: Int, lightPaper: Boolean): Int {
+        val swatch = swatches[colorIndex(tone)]
+        return if (lightPaper) swatch.lightPaperArgb else swatch.darkPaperArgb
+    }
+
+    fun color(tone: Int, lightPaper: Boolean): Color = Color(colorArgb(tone, lightPaper))
+}
+
+/**
+ * Trims ultra-low-pressure lift-off tails from the end of a stylus stroke so
+ * consecutive letters don't connect with unwanted trailing hairlines.
+ */
+internal fun trimStylusLiftTail(points: List<Dot>, liftLevel: Float): List<Dot> {
+    if (points.size <= 4 || liftLevel <= 0.01f) return points
+    val cutoff = 0.45f + liftLevel * 0.24f
+    val maxTrim = (points.size / 3).coerceIn(2, 6)
+    var end = points.size
+    var trimmed = 0
+    while (end > 3 && trimmed < maxTrim && points[end - 1].pressure <= cutoff) {
+        end--
+        trimmed++
+    }
+    return if (end == points.size) points else points.subList(0, end)
+}
 
 data class InkBounds(
     val minX: Float,

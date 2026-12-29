@@ -67,7 +67,8 @@ internal suspend fun shareAudioFile(context: Context, fileName: String, chooserT
             file.copyTo(File(dir,java.util.UUID.randomUUID().toString()+"."+file.extension))
         }
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", shared)
-        val mime = AudioFormatOption.fromFileName(fileName).mimeType
+        val format = AudioFormatOption.fromFileName(fileName)
+        val mime = if (format == AudioFormatOption.ARW) "audio/*" else format.mimeType
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = mime
             putExtra(Intent.EXTRA_STREAM, uri)
@@ -85,6 +86,7 @@ private fun audioAttachmentMimeType(fileName: String): String = when (
     fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
 ) {
     "wav" -> "audio/wav"
+    "arw" -> "application/octet-stream"
     "flac" -> "audio/flac"
     "m4a" -> "audio/mp4"
     "mp3" -> "audio/mpeg"

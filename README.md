@@ -8,25 +8,37 @@
 <br />
 *Offline-First, AES-256 Encrypted Android Notebook with Stylus Canvas, Audio Studio & Google Drive Sync*
 
-[![Release](https://img.shields.io/badge/Release-v0.6.1-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SparkNote/releases)
+[![Release](https://img.shields.io/badge/Release-v0.6.2-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SparkNote/releases)
 [![bykyo](https://img.shields.io/badge/bykyo-Brand%20Theme-18181d?style=for-the-badge&labelColor=0d0d0f)](https://buymeacoffee.com/bykyo)
 [![Language](https://img.shields.io/badge/Language-TR%20%7C%20EN%20%7C%20AR%20%7C%20RU%20%7C%20DE-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
 [![License](https://img.shields.io/badge/License-Private-18181d?style=for-the-badge&labelColor=0d0d0f)](#lisans-ve-üçüncü-parti-bileşenler)
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20Universal%20APK-18181d?style=for-the-badge&logo=android&logoColor=ffdd00&labelColor=0d0d0f)](https://github.com/conquERROR76/SparkNote/releases/latest)
 [![Kotlin + Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-18181d?style=for-the-badge&logo=kotlin&logoColor=ffdd00&labelColor=0d0d0f)](#mimari)
-[![Encryption](https://img.shields.io/badge/AES--256--GCM-SQLite%20%2B%20Drive-18181d?style=for-the-badge&logo=googledrive&logoColor=ffdd00&labelColor=0d0d0f)](#v061-yenilikleri)
+[![Encryption](https://img.shields.io/badge/AES--256--GCM-SQLite%20%2B%20Drive-18181d?style=for-the-badge&logo=googledrive&logoColor=ffdd00&labelColor=0d0d0f)](#v062-yenilikleri)
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Destek%20Ol%20%2F%20Support-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=ffdd00&labelColor=18181d)](https://buymeacoffee.com/bykyo)
 [![Öneri / Geri Bildirim](https://img.shields.io/badge/GitHub-%C3%96neri%20%2F%20Feedback-0d0d0f?style=for-the-badge&logo=github&logoColor=ffdd00&labelColor=18181d)](https://github.com/conquERROR76/SparkNote/issues)
 
-[İndir (Releases)](https://github.com/conquERROR76/SparkNote/releases) · [v0.6.1 Yenilikleri](#v061-yenilikleri) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#mimari) · [Performans](#performans) · [Kurulum ve Derleme](#kurulum-ve-derleme)
+[İndir (Releases)](https://github.com/conquERROR76/SparkNote/releases) · [v0.6.2 Yenilikleri](#v062-yenilikleri) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#mimari) · [Performans](#performans) · [Kurulum ve Derleme](#kurulum-ve-derleme)
 
 </div>
 
 ---
 
-## v0.6.1 Yenilikleri
+## v0.6.2 Yenilikleri
+
+- **Kalem uzaklık / kalkış hassasiyeti ayarı:** Tablette kalemi kaldırırken harf uçlarının birbirine değmesini önleyen basınç + uzaklık (`AXIS_DISTANCE`) eşiği, kuyruk kırpma anahtarı ve Ayarlar'da canlı basınç/uzaklık göstergeli test alanı eklendi (not içi kalem paletinden de anında ayarlanabilir).
+- **Gelişmiş çizim kalem paleti:** **6 kalem türü** (*Tükenmez, Dolma kalem, Fosforlu, Kurşun kalem, Kesik çizgi, Neon*), **10 renk** ve **sürekli kalınlık kaydırıcısı (`0.8–18 dp`) + canlı fırça önizlemesi** eklendi.
+- **Basılı tutarak şekil düzeltme & cihaz içi AI şekil algılama:** Çizim çubuğundan açılıp kapatılabilen basılı tutarak şekil düzeltme (canlı boyutlandırma/döndürme + tek dokunuşla *Orijinal* geri alma) ve tamamen çevrimdışı çalışan **AI Şekil Algılama** (yamuk çizilen bulut, kalp, yıldız, konuşma balonu, şimşek, ev, ağaç, hilal, onay, dalga, süslü parantez, ok vb. şekilleri temiz vektöre dönüştürür) eklendi.
+- **Serbest konumlu ekstra metin kutuları:** Sayfanın veya tuvalin herhangi bir yerine sürüklenebilir, genişliği ayarlanabilir, kendi hizalama/renk/punto/kalın-italik-altı çizili çubuğuna sahip şifreli metin kutuları eklendi (PDF dışa aktarımına dahil edilir).
+- **Detaylı yazı biçimlendirme çubuğu (`Aa`):** Sola / ortaya / sağa / iki yana hizalama, kalın, italik, altı çizili, üstü çizili, vurgu (`==`), H1/H2/H3, alıntı, kod, punto (`12–28pt`), satır aralığı ve yazı tipi (*Sans / Serif / Kod*) eklendi.
+- **Giriş arayüzüne ikinci `+` hızlı oluşturma menüsü:** Ana sarı `+` tuşunun yanına kompakt ikinci `+` düğmesi eklendi; tek dokunuşla **Tek sayfa**, **Defter oluştur** (kâğıt düzeni ve ilk sayfa seçeneğiyle), **Klasör oluştur**, **Şablondan oluştur** ve **PDF defter aç** mini menüsü açılır.
+- **`.arw` ses kayıt formatı:** Ses Stüdyosu'na 48 kHz ham `.arw` kayıt formatı eklendi (yerel oynatma, paylaşım ve dışa aktarma destekli).
+- **Kıvılcım balonu kararlılık düzeltmesi:** AI açıldığında ✦ balonunun nadiren görünmeme sorunu `ForegroundTracker` durum makinesi, Gemini/Asistan katman algılama, `CaptureActivity` sonrası kurtarma, 120 sn soğuk tarama ve sürüklenebilir kenar konumu ile giderildi.
+- **v0.6.1 üzerine doğrudan kurulur**, mevcut notlar ve ayarlar korunur.
+
+### v0.6.1 Yenilikleri
 
 - **Ortalanmış logo:** Uygulama başlatıcı simgesi ve uygulama içi marka logosu optik olarak merkezlendi.
 - **İsteğe bağlı ekran görüntüsü (SS) ayarı:** **Ayarlar → Hızlı yakalama** bölümüne **Ekran görüntüsü alma (SS)** anahtarı eklendi; kapatıldığında hızlı yakalama sırasında ekran görüntüsü alınmaz ve nota eklenmez, açıkken otomatik ekleme ayrıca açılıp kapatılabilir.
@@ -62,8 +74,8 @@ v0.0.5 üzerine doğrudan kurulur, notlar korunur.
 | Kategori | Öne Çıkan Yetenekler |
 |---|---|
 | ⚡ **Hızlı Yakalama & Asistan** | Güç tuşu / dijital asistan kısayoluyla anında not açma, otomatik ekran görüntüsü ve bağlam etiketi, kilit ekranında kör yakalama, ana ekran widget'ı ve ilk açılış kurulum rehberi. |
-| ✏️ **Kalem, Tuval & PDF** | Aynı sayfada metin + vektör çizim, kareli/çizgili/noktalı ve koyu/açık kâğıtlar, sonsuz tuval, akıllı şekil düzeltme, PDF içe aktarma ve üzerine çizim, el yazısı OCR araması, bağlı kalem tanıma (Xiaomi Smart Pen, Focus Pen, S Pen, M-Pencil vb.) ve tuş atama. |
-| 🎙️ **Ses Stüdyosu & Tekrar** | 48 kHz M4A, WAV, MP3 (yazılımsal Jump3r) ve FLAC kayıt, kayıt anında zaman damgalı not ekleme, çevrimdışı dikte, hızlandırılmış tekrar (Timelapse) ve MP4 dışa aktarma. |
+| ✏️ **Kalem, Tuval & PDF** | Aynı sayfada zengin metin (hizalama/tipografi/vurgu) + serbest metin kutuları + vektör çizim, 6 kalem türü & 10 renk, kalem kalkış uzaklığı ayarı, basılı tutarak şekil düzeltme ve cihaz içi AI şekil algılama (bulut, kalp, yıldız…), sonsuz tuval, PDF içe aktarma ve el yazısı OCR araması. |
+| 🎙️ **Ses Stüdyosu & Tekrar** | 48 kHz M4A, WAV, ARW, MP3 (yazılımsal Jump3r) ve FLAC kayıt, kayıt anında zaman damgalı not ekleme, çevrimdışı dikte, hızlandırılmış tekrar (Timelapse) ve MP4 dışa aktarma. |
 | 🧠 **Üretkenlik & Organizasyon** | `[[Not Bağlantıları]]`, `☐` görev kutusu ve basılı tutarak madde işaretleri, ders çalışma kartları, 8 hazır şablon, çevrimdışı özetleyici & yazım denetimi, tek dokunuşla Sistem Alarmı ve Google Takvim etkinliği ekleme. |
 | 🔒 **Güvenlik & Eşitleme** | AES-256-GCM + Android Keystore şifrelemesi, biyometrik uygulama kilidi, ayrı parolalı Gizli Kasa, şifreli dışa/içe yedekleme, QR + Wi-Fi/Bluetooth Radar ile izinli kopya paylaşımı ve Google Drive çift taraflı eşitleme. |
 | 🌐 **Beş Dil & Dokuz Tema** | Türkçe, İngilizce, Arapça, Rusça ve Almanca. Varsayılan bykyo teması `#0D0D0F` zemin ve `#FFDD00` vurgu kullanır. Arayüz telefon ve tablete (bölünmüş ekran) uyar. |

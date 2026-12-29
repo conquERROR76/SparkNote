@@ -9,7 +9,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -183,8 +190,9 @@ class MainActivity : PenActivity() {
         openNote(created,true)
     },onDismiss={homeTemplates=false})
     fun create() {
-        val n = Note(parent=parent,inbox=filter==1)
-        draftId=n.id;openNote(n,true);menu=false
+        val inheritedSheet = if (container?.kind == Kind.BOOK) container.sheet.copy(lines = emptyList()) else Sheet()
+        val n = Note(parent = parent, inbox = filter == 1, sheet = inheritedSheet)
+        draftId = n.id; openNote(n, true); menu = false
     }
     fun close() {
         draftId=0
@@ -282,8 +290,18 @@ class MainActivity : PenActivity() {
                     }
                     Row(Modifier.heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically) {
                         if(container!=null) Action(Icons.AutoMirrored.Rounded.ArrowBack,t("Geri","Back")) { select(0,container.parent) }
-                        Text(if(query.isNotEmpty()) t("Sonuçlar","Results") else container?.title ?: if(filter==0) t("Notlarım","My notes") else labels[filter],
-                            Modifier.weight(1f),style=Heading.copy(fontSize=21.sp),maxLines=1,overflow=TextOverflow.Ellipsis)
+                        Column(Modifier.weight(1f)) {
+                            Text(if(query.isNotEmpty()) t("Sonuçlar","Results") else container?.title ?: if(filter==0) t("Notlarım","My notes") else labels[filter],
+                                style=Heading.copy(fontSize=21.sp),maxLines=1,overflow=TextOverflow.Ellipsis)
+                            if (container != null && query.isEmpty()) {
+                                Text(
+                                    if (container.kind == Kind.BOOK) t("Defter · {0} sayfa", "Notebook · {0} pages", visible.size)
+                                    else t("Klasör · {0} öğe", "Folder · {0} items", visible.size),
+                                    style = Small,
+                                    color = Gold
+                                )
+                            }
+                        }
                         if(filter==1 && visible.isNotEmpty()) TextButton({sorting=!sorting}) { Text(if(sorting) t("Bitir","Done") else t("Hızlı ayıkla","Triage")) }
                         else Text(visible.size.toString(),style=Small,color=Meta)
                     }
@@ -310,18 +328,155 @@ class MainActivity : PenActivity() {
                         }
                     }
                 }
-                if(filter!=3 && !sorting) Box(Modifier.align(Alignment.BottomEnd).padding(bottom=22.dp)) {
-                    Box(Modifier.size(64.dp).clip(CircleShape).background(Gold).combinedClickable(
-                        onLongClick={haptic.performHapticFeedback(HapticFeedbackType.LongPress);menu=true},
-                        onClick={create()}),contentAlignment=Alignment.Center) {
-                        Icon(Icons.Rounded.Add,t("Yeni not","New note"),Modifier.size(34.dp),OnGold)
+                if (filter != 3 && !sorting) {
+                    if (menu) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.28f))
+                                .clickable(
+                                    indication = null,
+                                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                                ) { menu = false }
+                        )
                     }
-                    DropdownMenu(menu,{menu=false}) {
-                        DropdownMenuItem({Text(t("Yeni sayfa","New page"))},{create()})
-                        DropdownMenuItem({Text(t("Şablondan oluştur","From template"))},{menu=false;homeTemplates=true})
-                        DropdownMenuItem({Text(t("PDF defteri aç","Import PDF notebook"))},{menu=false;importDocument.launch(arrayOf("application/pdf"))})
-                        if(container?.kind!=Kind.BOOK) listOf(Kind.FOLDER,Kind.BOOK).forEach { k ->
-                            DropdownMenuItem({Text(kindLabel(k))},{menu=false;newKind=k})
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(bottom = 22.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        AnimatedVisibility(
+                            visible = menu,
+                            enter = fadeIn(tween(150)) + scaleIn(
+                                initialScale = 0.88f,
+                                transformOrigin = TransformOrigin(0.92f, 1f),
+                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                            ) + expandVertically(expandFrom = Alignment.Bottom),
+                            exit = fadeOut(tween(120)) + scaleOut(
+                                targetScale = 0.90f,
+                                transformOrigin = TransformOrigin(0.92f, 1f)
+                            ) + shrinkVertically(shrinkTowards = Alignment.Bottom)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .widthIn(min = 224.dp, max = 264.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(CardBg)
+                                    .border(1.dp, Gold.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+                                    .padding(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    t("Hızlı Oluştur", "Quick Create"),
+                                    style = Small.copy(fontWeight = FontWeight.Bold),
+                                    color = Gold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                                @Composable
+                                fun quickRow(icon: ImageVector, title: String, sub: String, tint: Color = Gold, onClick: () -> Unit) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(13.dp))
+                                            .background(Lift.copy(alpha = 0.65f))
+                                            .clickable(onClick = onClick)
+                                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(tint.copy(alpha = 0.16f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
+                                        }
+                                        Column(Modifier.weight(1f)) {
+                                            Text(title, style = Body.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Bold), color = Paper, maxLines = 1)
+                                            Text(sub, style = Small.copy(fontSize = 11.sp), color = Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                    }
+                                }
+                                quickRow(
+                                    icon = Icons.Rounded.Description,
+                                    title = t("Tek sayfa", "Single page"),
+                                    sub = t("Hızlı boş not sayfası", "Quick blank note page")
+                                ) { create() }
+                                if (container?.kind != Kind.BOOK) {
+                                    quickRow(
+                                        icon = Icons.Rounded.MenuBook,
+                                        title = t("Defter oluştur", "New notebook"),
+                                        sub = t("Çok sayfalı not defteri", "Multi-page notebook")
+                                    ) { menu = false; newKind = Kind.BOOK }
+                                    quickRow(
+                                        icon = Icons.Rounded.CreateNewFolder,
+                                        title = t("Klasör oluştur", "New folder"),
+                                        sub = t("Defter ve sayfaları düzenle", "Organize notebooks & pages")
+                                    ) { menu = false; newKind = Kind.FOLDER }
+                                }
+                                quickRow(
+                                    icon = Icons.Rounded.DashboardCustomize,
+                                    title = t("Şablondan oluştur", "From template"),
+                                    sub = t("Hazır sayfa düzenleri", "Ready-made layouts"),
+                                    tint = Paper
+                                ) { menu = false; homeTemplates = true }
+                                quickRow(
+                                    icon = Icons.Rounded.PictureAsPdf,
+                                    title = t("PDF defter aç", "Import PDF notebook"),
+                                    sub = t("PDF üzerine not al", "Annotate a PDF"),
+                                    tint = Paper
+                                ) { menu = false; importDocument.launch(arrayOf("application/pdf")) }
+                            }
+                        }
+
+                        // Paired FABs: compact secondary "+" hub + primary Gold "+" quick page button
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val secondaryRotation by animateFloatAsState(
+                                targetValue = if (menu) 45f else 0f,
+                                animationSpec = spring(stiffness = Spring.StiffnessMedium),
+                                label = "hubPlusRot"
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(50.dp)
+                                    .clip(CircleShape)
+                                    .background(if (menu) Gold else CardBg)
+                                    .border(1.5.dp, Gold, CircleShape)
+                                    .clickable {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        menu = !menu
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Add,
+                                    t("Klasör, defter veya sayfa oluştur", "Create folder, notebook or page"),
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .graphicsLayer { rotationZ = secondaryRotation },
+                                    tint = if (menu) OnGold else Gold
+                                )
+                            }
+                            Box(
+                                Modifier
+                                    .size(60.dp)
+                                    .clip(CircleShape)
+                                    .background(Gold)
+                                    .combinedClickable(
+                                        onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true },
+                                        onClick = { create() }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.Add, t("Yeni sayfa", "New page"), Modifier.size(32.dp), OnGold)
+                            }
                         }
                     }
                 }
@@ -337,11 +492,91 @@ class MainActivity : PenActivity() {
     } }
     newKind?.let { k ->
         var name by remember { mutableStateOf("") }
-        AlertDialog({newKind=null},title={Text(kindLabel(k))},text={
-            OutlinedTextField(name,{name=it},singleLine=true,label={Text(t("Ad","Name"))})
-        },confirmButton={TextButton({
-            save(Note(kind=k,title=name.trim(),parent=parent));select(0,parent);newKind=null
-        },enabled=name.isNotBlank()){Text(t("Oluştur","Create"))}})
+        var bookPattern by remember { mutableIntStateOf(1) }
+        var bookLight by remember { mutableStateOf(false) }
+        var openFirstPage by remember { mutableStateOf(true) }
+        AlertDialog(
+            onDismissRequest = { newKind = null },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(if (k == Kind.BOOK) Icons.Rounded.MenuBook else Icons.Rounded.CreateNewFolder, null, tint = Gold)
+                    Text(kindLabel(k))
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        label = { Text(if (k == Kind.BOOK) t("Defter adı", "Notebook name") else t("Klasör adı", "Folder name")) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (k == Kind.BOOK) {
+                        Text(t("Varsayılan sayfa düzeni", "Default page template"), style = Small, color = Gold)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(
+                                0 to t("Düz", "Plain"),
+                                1 to t("Çizgili", "Ruled"),
+                                2 to t("Kareli", "Grid"),
+                                3 to t("Noktalı", "Dotted")
+                            ).forEach { (idx, lbl) ->
+                                val active = bookPattern == idx
+                                Box(
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(if (active) Gold else Lift)
+                                        .clickable { bookPattern = idx }
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Text(lbl, style = Small.copy(fontWeight = FontWeight.Bold), color = if (active) OnGold else Paper)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(t("Beyaz kâğıt", "White paper"), Modifier.weight(1f), style = Small)
+                            Switch(bookLight, { bookLight = it })
+                        }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(t("İlk sayfayı hemen oluştur", "Create first page right away"), Modifier.weight(1f), style = Small)
+                            Switch(openFirstPage, { openFirstPage = it })
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val bookSheet = if (k == Kind.BOOK) Sheet(light = bookLight, pattern = bookPattern) else Sheet()
+                        val createdContainer = Note(kind = k, title = name.trim(), parent = parent, sheet = bookSheet)
+                        save(createdContainer)
+                        if (k == Kind.BOOK && openFirstPage) {
+                            val firstPage = Note(
+                                kind = Kind.PAGE,
+                                parent = createdContainer.id,
+                                title = t("Sayfa 1", "Page 1"),
+                                sheet = bookSheet
+                            )
+                            save(firstPage)
+                            select(0, createdContainer.id)
+                            openNote(firstPage, true)
+                        } else {
+                            select(0, createdContainer.id)
+                        }
+                        newKind = null
+                    },
+                    enabled = name.isNotBlank()
+                ) { Text(t("Oluştur", "Create"), color = Gold) }
+            },
+            dismissButton = {
+                TextButton({ newKind = null }) { Text(t("İptal", "Cancel")) }
+            }
+        )
     }
     more?.let { n ->
         AlertDialog({more=null},title={Text(label(n),maxLines=2)},text={Column {

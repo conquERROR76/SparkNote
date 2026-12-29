@@ -54,12 +54,14 @@ enum class AudioFormatOption(
     val label: String
 ) {
     WAV("wav", "wav", "audio/wav", "WAV"),
+    ARW("arw", "arw", "audio/wav", "ARW"),
     FLAC("flac", "flac", MediaFormat.MIMETYPE_AUDIO_FLAC, "FLAC"),
     M4A("m4a", "m4a", "audio/mp4", "M4A"),
     MP3("mp3", "mp3", MediaFormat.MIMETYPE_AUDIO_MPEG, "MP3");
 
     fun isEncoderAvailable(): Boolean = when (this) {
         WAV -> true
+        ARW -> true
         M4A -> findAudioEncoder(MediaFormat.MIMETYPE_AUDIO_AAC) != null
         FLAC -> findAudioEncoder(MediaFormat.MIMETYPE_AUDIO_FLAC) != null
         MP3 -> true
@@ -710,12 +712,13 @@ class StudioAudioRecorder(private val context: Context) {
             AudioFormatOption.MP3 -> if (AudioFormatOption.M4A.isEncoderAvailable()) AudioFormatOption.M4A else AudioFormatOption.WAV
             AudioFormatOption.M4A -> AudioFormatOption.WAV
             AudioFormatOption.WAV -> AudioFormatOption.WAV
+            AudioFormatOption.ARW -> AudioFormatOption.ARW
         }
         return fallback to requested
     }
 
     private fun createSink(file: File, format: AudioFormatOption, sampleRate: Int): PcmSink = when (format) {
-        AudioFormatOption.WAV -> WavPcmSink(file, sampleRate)
+        AudioFormatOption.WAV, AudioFormatOption.ARW -> WavPcmSink(file, sampleRate)
         AudioFormatOption.M4A -> AacM4aPcmSink(file, sampleRate)
         AudioFormatOption.FLAC -> {
             val encoder = requireNotNull(findAudioEncoder(MediaFormat.MIMETYPE_AUDIO_FLAC))

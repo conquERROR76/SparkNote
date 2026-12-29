@@ -101,7 +101,7 @@ class Library(val context: Context) {
         scope.launch(io) {
             try {
                 store.applyChanges(dated,purge,full)
-                if(purge) items.forEach { Replay.purge(context,it.id);PdfNotebookStore.detachPdf(context,it.id) }
+                if(purge) items.forEach { Replay.purge(context,it.id);PdfNotebookStore.detachPdf(context,it.id);FloatingTextBoxStore.purge(context,it.id) }
                 if(purge) items.flatMap { it.images+it.audio }.forEach { File(context.filesDir,it).delete() }
             } catch(e:android.database.SQLException) {
                 withContext(Dispatchers.Main) { toast(t("Kaydedilemedi. Depolamayı kontrol et.","Save failed. Check storage.")) }

@@ -1332,6 +1332,7 @@ fun Library.AudioSettings() {
             }
             val formatNote = when (format) {
                 AudioFormatOption.WAV -> t("Kayıpsız 48 kHz PCM (.wav)","Lossless 48 kHz PCM (.wav)")
+                AudioFormatOption.ARW -> t("Ham 48 kHz ses kaydı (.arw)","Raw 48 kHz audio recording (.arw)")
                 AudioFormatOption.FLAC ->
                     if (flacSupported) t("Kayıpsız sıkıştırılmış 48 kHz (.flac)","Lossless compressed 48 kHz (.flac)")
                     else t("Cihazda FLAC kodlayıcı yok; WAV (48 kHz) kullanılır.","No FLAC encoder on device; falls back to WAV (48 kHz).")

@@ -29,6 +29,27 @@ internal data class RecognizedShape(
     val confidence: Float
 )
 
+internal fun transformShapePoints(
+    points: List<Dot>,
+    pivotX: Float,
+    pivotY: Float,
+    scaleFactor: Float,
+    rotationRad: Float
+): List<Dot> {
+    if (points.isEmpty()) return emptyList()
+    val cosR = cos(rotationRad.toDouble())
+    val sinR = sin(rotationRad.toDouble())
+    return points.map { p ->
+        val dx = (p.x - pivotX).toDouble() * scaleFactor
+        val dy = (p.y - pivotY).toDouble() * scaleFactor
+        Dot(
+            x = pivotX + (dx * cosR - dy * sinR).toFloat(),
+            y = pivotY + (dx * sinR + dy * cosR).toFloat(),
+            pressure = p.pressure
+        )
+    }
+}
+
 internal object SmartShapeRecognizer {
     private const val MIN_LINE_SPAN_DP = 28f
     private const val MIN_CLOSED_SPAN_DP = 26f
@@ -96,6 +117,10 @@ internal object SmartShapeRecognizer {
 
     private fun tryRecognizeArrow(points: List<Dot>, totalLen: Float, pressure: Float): RecognizedShape? {
         if (points.size < 8) return null
+
+        // Check for clean double-headed arrow first (barb at start + straight shaft + barb at end)
+        tryRecognizeDoubleHeadedArrow(points, pressure)?.let { return it }
+
         val start = points.first()
 
         // Find the point furthest from start: candidate arrow tip
@@ -158,6 +183,71 @@ internal object SmartShapeRecognizer {
         out.addAll(sampleSegment(b, rightBarb, pressure).drop(1))
 
         val conf = (1f - (shaftDev / maxD) / 0.095f).coerceIn(0.65f, 0.96f)
+        return RecognizedShape(SmartShapeKind.ARROW, out, conf)
+    }
+
+    private fun tryRecognizeDoubleHeadedArrow(points: List<Dot>, pressure: Float): RecognizedShape? {
+        if (points.size < 14) return null
+        // Find the two points furthest apart along the stroke as candidate endpoints (tipA, tipB)
+        var idxA = 0
+        var idxB = points.lastIndex
+        var maxSpan = 0f
+        for (i in points.indices) {
+            for (j in i + 2 until points.size) {
+                val d = dist(points[i], points[j])
+                if (d > maxSpan) {
+                    maxSpan = d
+                    idxA = i
+                    idxB = j
+                }
+            }
+        }
+        if (maxSpan < MIN_LINE_SPAN_DP * 1.4f) return null
+        if (idxA < 2 || idxB >= points.lastIndex - 1 || idxB - idxA < 4) return null
+
+        val startHead = points.subList(0, idxA + 1)
+        val shaft = points.subList(idxA, idxB + 1)
+        val endHead = points.subList(idxB, points.size)
+        val startHeadLen = polylineLength(startHead)
+        val shaftLen = polylineLength(shaft)
+        val endHeadLen = polylineLength(endHead)
+
+        if (startHeadLen < maxSpan * 0.09f || startHeadLen > maxSpan * 0.55f) return null
+        if (endHeadLen < maxSpan * 0.09f || endHeadLen > maxSpan * 0.55f) return null
+        if (shaftLen / maxSpan > 1.18f) return null
+
+        val tipA = points[idxA]
+        val tipB = points[idxB]
+        val shaftDev = maxPerpendicularDistance(shaft, tipA, tipB)
+        if (shaftDev / maxSpan > 0.09f) return null
+
+        val dirX = (tipB.x - tipA.x) / maxSpan
+        val dirY = (tipB.y - tipA.y) / maxSpan
+        val startBarbProj = startHead.maxOf { (it.x - tipA.x) * dirX + (it.y - tipA.y) * dirY }
+        val endBarbProj = endHead.minOf { (it.x - tipB.x) * dirX + (it.y - tipB.y) * dirY }
+        if (startBarbProj < maxSpan * 0.07f || endBarbProj > -maxSpan * 0.07f) return null
+
+        val (a, b) = snapLineOrientation(tipA, tipB)
+        val finalLen = dist(a, b)
+        val angle = atan2((b.y - a.y).toDouble(), (b.x - a.x).toDouble())
+        val barbLen = (finalLen * 0.20f).coerceIn(10f, 32f)
+        val barbSpread = 0.50
+
+        val bLeft = Dot((b.x - barbLen * cos(angle - barbSpread)).toFloat(), (b.y - barbLen * sin(angle - barbSpread)).toFloat(), pressure)
+        val bRight = Dot((b.x - barbLen * cos(angle + barbSpread)).toFloat(), (b.y - barbLen * sin(angle + barbSpread)).toFloat(), pressure)
+        val aLeft = Dot((a.x + barbLen * cos(angle - barbSpread)).toFloat(), (a.y + barbLen * sin(angle - barbSpread)).toFloat(), pressure)
+        val aRight = Dot((a.x + barbLen * cos(angle + barbSpread)).toFloat(), (a.y + barbLen * sin(angle + barbSpread)).toFloat(), pressure)
+
+        val out = ArrayList<Dot>()
+        out.addAll(sampleSegment(aLeft, a, pressure))
+        out.addAll(sampleSegment(a, aRight, pressure).drop(1))
+        out.addAll(sampleSegment(aRight, a, pressure).drop(1))
+        out.addAll(sampleSegment(a, b, pressure).drop(1))
+        out.addAll(sampleSegment(b, bLeft, pressure).drop(1))
+        out.addAll(sampleSegment(bLeft, b, pressure).drop(1))
+        out.addAll(sampleSegment(b, bRight, pressure).drop(1))
+
+        val conf = (1f - (shaftDev / maxSpan) / 0.095f).coerceIn(0.68f, 0.96f)
         return RecognizedShape(SmartShapeKind.ARROW, out, conf)
     }
 
@@ -298,6 +388,10 @@ internal object SmartShapeRecognizer {
                 RecognizedShape(SmartShapeKind.TRIANGLE, buildClosedPolygonDots(snapped, pressure), confidence)
             }
             4 -> classifyQuad(simplified, bounds, pressure, confidence)
+            5, 6 -> {
+                val snapped = snapRegularPolygon(simplified, pressure) ?: simplified
+                RecognizedShape(SmartShapeKind.POLYGON, buildClosedPolygonDots(snapped, pressure), confidence * 0.93f)
+            }
             else -> RecognizedShape(SmartShapeKind.POLYGON, buildClosedPolygonDots(simplified, pressure), confidence * 0.92f)
         }
     }
@@ -408,8 +502,8 @@ internal object SmartShapeRecognizer {
     }
 
     private fun snapTriangle(verts: List<Dot>): List<Dot> {
-        // Snap nearly horizontal base edge if close
         val out = verts.toMutableList()
+        // 1. Snap nearly horizontal or vertical edges first
         for (i in 0 until 3) {
             val a = out[i]
             val b = out[(i + 1) % 3]
@@ -420,9 +514,121 @@ internal object SmartShapeRecognizer {
                 out[i] = a.copy(y = avgY)
                 out[(i + 1) % 3] = b.copy(y = avgY)
                 break
+            } else if (dy > 20f && dx / dy < 0.09f) {
+                val avgX = (a.x + b.x) * 0.5f
+                out[i] = a.copy(x = avgX)
+                out[(i + 1) % 3] = b.copy(x = avgX)
+                break
+            }
+        }
+
+        // 2. Right-triangle snap if any interior angle is close to 90 degrees
+        for (i in 0 until 3) {
+            val prev = out[(i + 2) % 3]
+            val corner = out[i]
+            val next = out[(i + 1) % 3]
+            val deg = cornerAngleDeg(prev, corner, next)
+            if (abs(deg - 90f) <= 11f) {
+                val ux = next.x - corner.x
+                val uy = next.y - corner.y
+                val lu = hypot(ux, uy)
+                if (lu > 8f) {
+                    val nx = -uy / lu
+                    val ny = ux / lu
+                    val vx = prev.x - corner.x
+                    val vy = prev.y - corner.y
+                    val proj = vx * nx + vy * ny
+                    val lenPrev = hypot(vx, vy)
+                    val sign = if (proj >= 0f) 1f else -1f
+                    out[(i + 2) % 3] = prev.copy(
+                        x = corner.x + nx * sign * lenPrev,
+                        y = corner.y + ny * sign * lenPrev
+                    )
+                    return out
+                }
+            }
+        }
+
+        // 3. Isosceles / equilateral snap: if two legs meeting at apex are similar in length, center apex over base
+        for (apexIdx in 0 until 3) {
+            val a = out[(apexIdx + 1) % 3]
+            val b = out[(apexIdx + 2) % 3]
+            val apex = out[apexIdx]
+            val legA = dist(apex, a)
+            val legB = dist(apex, b)
+            val baseLen = dist(a, b)
+            if (baseLen > 12f && max(legA, legB) > 12f && min(legA, legB) / max(legA, legB) >= 0.86f) {
+                val midX = (a.x + b.x) * 0.5f
+                val midY = (a.y + b.y) * 0.5f
+                val bx = (b.x - a.x) / baseLen
+                val by = (b.y - a.y) / baseLen
+                val px = -by
+                val py = bx
+                val heightSigned = (apex.x - midX) * px + (apex.y - midY) * py
+                out[apexIdx] = apex.copy(
+                    x = midX + px * heightSigned,
+                    y = midY + py * heightSigned
+                )
+                break
             }
         }
         return out
+    }
+
+    private fun snapRegularPolygon(verts: List<Dot>, pressure: Float): List<Dot>? {
+        val n = verts.size
+        if (n !in 5..6) return null
+        val cx = verts.map { it.x }.average().toFloat()
+        val cy = verts.map { it.y }.average().toFloat()
+        val radii = verts.map { hypot(it.x - cx, it.y - cy) }
+        val minR = radii.minOrNull() ?: return null
+        val maxR = radii.maxOrNull() ?: return null
+        if (minR < 10f || maxR / minR > 1.38f) return null
+
+        // Require convex winding (all cross products same sign)
+        var pos = 0
+        var neg = 0
+        for (i in 0 until n) {
+            val a = verts[i]
+            val b = verts[(i + 1) % n]
+            val c = verts[(i + 2) % n]
+            val cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
+            if (cross > 0f) pos++ else if (cross < 0f) neg++
+        }
+        if (pos > 0 && neg > 0) return null
+
+        val meanR = radii.average().toFloat()
+        val step = 2.0 * PI / n
+        // Circular mean of vertex angle offsets relative to a regular n-gon
+        var sumCos = 0.0
+        var sumSin = 0.0
+        val sortedAngles = verts.map { atan2((it.y - cy).toDouble(), (it.x - cx).toDouble()) }.sorted()
+        for (i in 0 until n) {
+            val residual = (sortedAngles[i] - i * step) * n
+            sumCos += cos(residual)
+            sumSin += sin(residual)
+        }
+        var baseAngle = atan2(sumSin, sumCos) / n
+        // Snap cleanly to upright top vertex (-PI/2) or flat top (-PI/2 + step/2) if within ~12 deg
+        val uprightCandidates = listOf(-PI / 2.0, -PI / 2.0 + step / 2.0, 0.0)
+        for (cand in uprightCandidates) {
+            var diff = (baseAngle - cand) % step
+            if (diff > step / 2.0) diff -= step
+            if (diff < -step / 2.0) diff += step
+            if (abs(diff) <= 0.21) { // ~12 degrees
+                baseAngle = cand
+                break
+            }
+        }
+
+        return List(n) { i ->
+            val a = baseAngle + i * step
+            Dot(
+                x = cx + (meanR * cos(a)).toFloat(),
+                y = cy + (meanR * sin(a)).toFloat(),
+                pressure = pressure
+            )
+        }
     }
 
     private fun snapLineOrientation(a: Dot, b: Dot): Pair<Dot, Dot> {

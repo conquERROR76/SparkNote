@@ -38,7 +38,7 @@
   <!-- Top Right Version Pill -->
   <g transform="translate(1344 64)">
     <rect width="184" height="44" rx="22" fill="#18181D" stroke="#FFDD00" stroke-opacity="0.45" stroke-width="1.5"/>
-    <text x="92" y="28" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="1.5" fill="#FFDD00">v0.6.1</text>
+    <text x="92" y="28" text-anchor="middle" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="1.5" fill="#FFDD00">v0.6.2</text>
   </g>
 
   <!-- Official Spark Page Vector Logo (Scaled 2.4x, Centered at 800, 285) -->

@@ -48,11 +48,7 @@ private fun renderPalette(light: Boolean): RenderPalette = if (light) {
     )
 }
 
-private fun strokeColorInt(tone: Int, light: Boolean): Int = when (tone) {
-    1 -> if (light) 0xFFBD6200.toInt() else 0xFFFFDD00.toInt()
-    2 -> if (light) 0xFF2854B6.toInt() else 0xFF8EB6FF.toInt()
-    else -> if (light) 0xFF0D0D0F.toInt() else 0xFFF5F5F7.toInt()
-}
+private fun strokeColorInt(tone: Int, light: Boolean): Int = InkPalette.colorArgb(tone, light)
 
 private fun sheetLogicalSize(sheet: Sheet): Pair<Float, Float> {
     val maxX = sheet.lines.maxOfOrNull { s -> s.points.maxOfOrNull { it.x } ?: 0f } ?: 0f
@@ -130,21 +126,41 @@ internal fun drawSheetOnCanvas(
     for (stroke in sheet.lines) {
         val pts = stroke.points
         if (pts.isEmpty()) continue
-        val color = strokeColorInt(stroke.tone, light)
-        strokePaint.color = color
-        fillPaint.color = color
+        val baseColor = strokeColorInt(stroke.tone, light)
+        val penType = InkPalette.penType(stroke.tone)
+        strokePaint.pathEffect = null
+        strokePaint.alpha = 255
+        fillPaint.alpha = 255
+        val drawColor = when (penType) {
+            PenType.HIGHLIGHTER -> (baseColor and 0x00FFFFFF) or 0x5C000000
+            PenType.PENCIL -> (baseColor and 0x00FFFFFF) or 0xB8000000.toInt()
+            else -> baseColor
+        }
+        strokePaint.color = drawColor
+        fillPaint.color = drawColor
+        if (penType == PenType.DASHED) {
+            val wPx = (stroke.width * scale).coerceAtLeast(1f)
+            strokePaint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(wPx * 3f, wPx * 2.2f), 0f)
+        }
+        val widthMult = when (penType) {
+            PenType.HIGHLIGHTER -> 2.6f
+            PenType.FOUNTAIN -> 1.15f
+            else -> 1f
+        }
         if (pts.size == 1) {
             val p = pts.first()
-            canvas.drawCircle(p.x * scale, p.y * scale, (stroke.width * scale * p.pressure / 2f).coerceAtLeast(0.75f), fillPaint)
+            canvas.drawCircle(p.x * scale, p.y * scale, (stroke.width * widthMult * scale * p.pressure / 2f).coerceAtLeast(0.75f), fillPaint)
         } else {
             var a = pts.first()
             for (i in 1 until pts.size) {
                 val b = pts[i]
-                strokePaint.strokeWidth = (stroke.width * scale * (a.pressure + b.pressure) / 2f).coerceAtLeast(0.75f)
+                val avgP = if (penType == PenType.HIGHLIGHTER) 1f else (a.pressure + b.pressure) / 2f
+                strokePaint.strokeWidth = (stroke.width * widthMult * scale * avgP).coerceAtLeast(0.75f)
                 canvas.drawLine(a.x * scale, a.y * scale, b.x * scale, b.y * scale, strokePaint)
                 a = b
             }
         }
+        strokePaint.pathEffect = null
     }
 
     canvas.restore()
@@ -168,12 +184,29 @@ internal fun renderSheetBitmap(sheet: Sheet, light: Boolean, targetWidthPx: Int)
     return bitmap
 }
 
-private fun makeLayout(text: CharSequence, paint: TextPaint, width: Int): StaticLayout =
-    StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
-        .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-        .setLineSpacing(0f, 1.35f)
+private fun makeLayout(
+    text: CharSequence,
+    paint: TextPaint,
+    width: Int,
+    align: TextAlignMode = TextAlignMode.START,
+    lineSpacingMult: Float = 1.35f
+): StaticLayout {
+    val layoutAlign = when (align) {
+        TextAlignMode.CENTER -> Layout.Alignment.ALIGN_CENTER
+        TextAlignMode.END -> Layout.Alignment.ALIGN_OPPOSITE
+        else -> Layout.Alignment.ALIGN_NORMAL
+    }
+    return StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
+        .setAlignment(layoutAlign)
+        .setLineSpacing(0f, lineSpacingMult)
         .setIncludePad(false)
+        .apply {
+            if (align == TextAlignMode.JUSTIFY && android.os.Build.VERSION.SDK_INT >= 26) {
+                setJustificationMode(android.graphics.text.LineBreaker.JUSTIFICATION_MODE_INTER_WORD)
+            }
+        }
         .build()
+}
 
 private fun decodeScaledBitmap(file: File, maxEdge: Int): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -366,8 +399,15 @@ internal fun writePdf(
         cursorY += 14f
 
         // Body text (line-by-line pagination)
+        val textFormat = NoteTextFormatStore.load(context, note.id)
         if (note.body.isNotBlank()) {
-            val layout = makeLayout(note.body, bodyPaint, contentW.roundToInt())
+            bodyPaint.textSize = (textFormat.fontSizeSp * 0.72f).coerceIn(9f, 22f)
+            bodyPaint.typeface = when (textFormat.fontKind) {
+                NoteFontKind.SERIF -> Typeface.SERIF
+                NoteFontKind.MONO -> Typeface.MONOSPACE
+                NoteFontKind.SANS -> Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            }
+            val layout = makeLayout(note.body, bodyPaint, contentW.roundToInt(), textFormat.align, textFormat.lineHeightMultiplier * 0.9f)
             var lineIdx = 0
             while (lineIdx < layout.lineCount) {
                 val lineTop = layout.getLineTop(lineIdx)
@@ -395,6 +435,44 @@ internal fun writePdf(
                 if (lineIdx < layout.lineCount) startNewPage()
             }
             cursorY += 12f
+        }
+
+        // Floating text boxes (if any)
+        val floatingBoxes = FloatingTextBoxStore.load(context, note.id).filter { it.text.isNotBlank() }
+        if (floatingBoxes.isNotEmpty()) {
+            for (box in floatingBoxes) {
+                val boxPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = InkPalette.colorArgb(box.colorIndex, light)
+                    textSize = (box.fontSizeSp * 0.74f).coerceIn(9f, 22f)
+                    val styleFlag = when {
+                        box.bold && box.italic -> Typeface.BOLD_ITALIC
+                        box.bold -> Typeface.BOLD
+                        box.italic -> Typeface.ITALIC
+                        else -> Typeface.NORMAL
+                    }
+                    typeface = Typeface.create(Typeface.SANS_SERIF, styleFlag)
+                    isUnderlineText = box.underlined
+                }
+                val innerW = (contentW - 18f).roundToInt().coerceAtLeast(60)
+                val boxLayout = makeLayout(box.text, boxPaint, innerW, box.align, 1.3f)
+                val cardH = boxLayout.height + 16f
+                ensureSpace(cardH + 8f)
+                val c = canvas!!
+                if (box.boxed) {
+                    val rect = RectF(margin, cursorY, margin + contentW, cursorY + cardH)
+                    c.drawRoundRect(rect, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette.surface })
+                    c.drawRoundRect(rect, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = palette.border
+                        style = Paint.Style.STROKE
+                        strokeWidth = 0.8f
+                    })
+                }
+                c.save()
+                c.translate(margin + 9f, cursorY + 8f)
+                boxLayout.draw(c)
+                c.restore()
+                cursorY += cardH + 8f
+            }
         }
 
         // Drawing (Note.sheet) with multi-page slicing if tall

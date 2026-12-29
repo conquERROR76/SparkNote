@@ -42,23 +42,67 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.File
 
-private val syntax=Regex("""(?m)^#{1,3} .+$|^> .+$|^☑ .+$|^`[^`]*`$|\[\[[^\]\n]+]]|#[\p{L}\p{N}_]+""")
-internal fun blockStyle(light:Boolean)=VisualTransformation { value ->
-    val styled=AnnotatedString.Builder(value)
-    val accent=if(light) Color(0xFF245CC4) else Gold
+private val syntax = Regex(
+    """(?m)^#{1,3} .+$|^> .+$|^☑ .+$|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|==[^=\n]+==|\*[^*\n]+\*|`[^`\n]+`|\[\[[^\]\n]+]]|#[\p{L}\p{N}_]+"""
+)
+
+internal fun blockStyle(light: Boolean) = VisualTransformation { value ->
+    val styled = AnnotatedString.Builder(value)
+    val accent = if (light) Color(0xFF245CC4) else Gold
+    val highlightBg = if (light) Color(0x66FFDD00) else Color(0x45FFDD00)
     syntax.findAll(value.text).forEach { match ->
-        val s=match.value
-        val style=when {
-            s.startsWith("☑") -> SpanStyle(color=Meta,textDecoration=TextDecoration.LineThrough)
-            s.startsWith("> ") -> SpanStyle(color=accent,fontStyle=FontStyle.Italic)
-            s.startsWith("`") -> SpanStyle(fontFamily=FontFamily.Monospace,background=Meta.copy(alpha=.16f))
-            s.startsWith("[[") -> SpanStyle(color=accent,textDecoration=TextDecoration.Underline)
-            s.startsWith("# ") || s.startsWith("## ") -> SpanStyle(fontWeight=FontWeight.Bold,fontSize=20.sp)
-            else -> SpanStyle(color=accent)
+        val s = match.value
+        val style = when {
+            s.startsWith("☑") -> SpanStyle(color = Meta, textDecoration = TextDecoration.LineThrough)
+            s.startsWith("> ") -> SpanStyle(color = accent, fontStyle = FontStyle.Italic)
+            s.startsWith("`") -> SpanStyle(fontFamily = FontFamily.Monospace, background = Meta.copy(alpha = .16f))
+            s.startsWith("[[") -> SpanStyle(color = accent, textDecoration = TextDecoration.Underline)
+            s.startsWith("### ") -> SpanStyle(fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            s.startsWith("## ") -> SpanStyle(fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            s.startsWith("# ") -> SpanStyle(fontWeight = FontWeight.Bold, fontSize = 23.sp)
+            s.startsWith("**") && s.endsWith("**") -> SpanStyle(fontWeight = FontWeight.Bold)
+            s.startsWith("__") && s.endsWith("__") -> SpanStyle(textDecoration = TextDecoration.Underline)
+            s.startsWith("~~") && s.endsWith("~~") -> SpanStyle(textDecoration = TextDecoration.LineThrough, color = Meta)
+            s.startsWith("==") && s.endsWith("==") -> SpanStyle(background = highlightBg, color = if (light) SheetInk else Paper)
+            s.startsWith("*") && s.endsWith("*") -> SpanStyle(fontStyle = FontStyle.Italic)
+            else -> SpanStyle(color = accent)
         }
-        styled.addStyle(style,match.range.first,match.range.last+1)
+        styled.addStyle(style, match.range.first, match.range.last + 1)
     }
-    TransformedText(styled.toAnnotatedString(),OffsetMapping.Identity)
+    TransformedText(styled.toAnnotatedString(), OffsetMapping.Identity)
+}
+
+internal fun wrapInlineSelection(value: TextFieldValue, marker: String): TextFieldValue {
+    val text = value.text
+    val start = value.selection.min.coerceIn(0, text.length)
+    val end = value.selection.max.coerceIn(0, text.length)
+    if (start == end) {
+        val next = text.substring(0, start) + marker + marker + text.substring(end)
+        return TextFieldValue(next, TextRange(start + marker.length))
+    }
+    val selected = text.substring(start, end)
+    // Toggle off if already wrapped
+    if (selected.startsWith(marker) && selected.endsWith(marker) && selected.length >= marker.length * 2) {
+        val unwrapped = selected.removePrefix(marker).removeSuffix(marker)
+        val next = text.substring(0, start) + unwrapped + text.substring(end)
+        return TextFieldValue(next, TextRange(start, start + unwrapped.length))
+    }
+    val wrapped = marker + selected + marker
+    val next = text.substring(0, start) + wrapped + text.substring(end)
+    return TextFieldValue(next, TextRange(start + marker.length, start + marker.length + selected.length))
+}
+
+internal fun toggleCurrentLinePrefix(value: TextFieldValue, prefix: String): TextFieldValue {
+    val text = value.text
+    val cursor = value.selection.min.coerceIn(0, text.length)
+    val lineStart = text.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)).let { if (it < 0) 0 else it + 1 }
+    val lineEnd = text.indexOf('\n', cursor).let { if (it < 0) text.length else it }
+    val line = text.substring(lineStart, lineEnd)
+    val replaced = if (line.startsWith(prefix)) line.removePrefix(prefix) else prefix + line
+    val next = text.substring(0, lineStart) + replaced + text.substring(lineEnd)
+    val delta = replaced.length - line.length
+    val newCursor = (cursor + delta).coerceIn(lineStart, next.length)
+    return TextFieldValue(next, TextRange(newCursor))
 }
 
 @Composable internal fun Library.BlockTools(note:Note,change:(Note)->Unit,open:((Note)->Unit)?) {
