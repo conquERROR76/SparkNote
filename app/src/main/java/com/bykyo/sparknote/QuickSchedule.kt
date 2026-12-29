@@ -315,6 +315,35 @@ fun Library.ScheduleDialog(note: Note, onDismiss: () -> Unit) {
                         fontWeight = FontWeight.Bold
                     )
                 }
+
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        saveAgenda(
+                            AgendaItem(
+                                title = titleText.ifBlank { label(note) },
+                                description = descText,
+                                date = selectedStart.toLocalDate().toString(),
+                                allDay = false,
+                                startMinutes = selectedStart.hour * 60 + selectedStart.minute,
+                                endMinutes = ((selectedStart.hour + 1).coerceAtMost(23)) * 60 + selectedStart.minute,
+                                kind = AgendaKind.EVENT,
+                                linkedNoteId = note.id
+                            )
+                        )
+                        toast(t("Ajandaya kaydedildi", "Saved to agenda"))
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                    shape = CircleShape
+                ) {
+                    Icon(Icons.Rounded.CalendarMonth, null, Modifier.size(18.dp), tint = Gold)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        t("SparkNote Ajanda'ya Ekle", "Add to SparkNote Agenda"),
+                        color = Gold,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

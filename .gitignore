@@ -18,3 +18,7 @@ CIHAZ_TESTI.md
 TEST_RESULTS.md
 Measure-Startup.ps1
 banner.svg
+desktop/node_modules/
+desktop/dist/
+desktop/dist-electron/
+desktop/release/

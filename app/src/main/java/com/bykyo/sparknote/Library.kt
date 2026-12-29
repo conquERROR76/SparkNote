@@ -12,15 +12,33 @@ class Library(val context: Context) {
     val settings = context.getSharedPreferences("settings",0)
     var notes by mutableStateOf(emptyList<Note>())
         private set
+    var agenda by mutableStateOf(emptyList<AgendaItem>())
+        private set
     var ready by mutableStateOf(false)
         private set
     init {
         scope.launch {
             val loaded=withContext(io) { store.summaries().filterNot { it.source==PRIVATE } }
+            val loadedAgenda=withContext(io) { AgendaStore.load(context) }
             val changed=notes.map { it.id }.toSet()
             notes=notes+loaded.filterNot { it.id in changed }
+            if (agenda.isEmpty()) agenda = loadedAgenda
             ready=true
         }
+    }
+    fun saveAgenda(item: AgendaItem) {
+        val updated = agenda.filterNot { it.id == item.id } + item.copy(modified = System.currentTimeMillis())
+        agenda = updated.sortedWith(compareBy<AgendaItem> { it.date }.thenBy { if (it.allDay) -1 else it.startMinutes })
+        val snapshot = agenda
+        scope.launch(io) { AgendaStore.save(context, snapshot) }
+    }
+    fun deleteAgenda(id: Long) {
+        agenda = agenda.filterNot { it.id == id }
+        val snapshot = agenda
+        scope.launch(io) { AgendaStore.save(context, snapshot) }
+    }
+    fun toggleAgendaDone(item: AgendaItem, date: java.time.LocalDate) {
+        saveAgenda(item.toggleCompletedOn(date))
     }
     internal val drive by lazy { DriveSync(this) }
     internal val cloud by lazy { AccountSync(this) }

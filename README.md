@@ -4,29 +4,37 @@
 
 # SparkNote.
 
-**Android Telefon ve Tabletler için Çevrimdışı, Şifreli, Kalem ve Google Drive Destekli Not Uygulaması**
+**Android, Windows ve Linux için Çevrimdışı, Şifreli, Kalem, Ajanda ve Google Drive Destekli Not Uygulaması**
 <br />
-*Offline-First, AES-256 Encrypted Android Notebook with Stylus Canvas, Audio Studio & Google Drive Sync*
+*Offline-First, AES-256 Encrypted Android, Windows & Linux Notebook with Stylus Canvas, Detailed Agenda, Audio Studio & 12 Languages*
 
-[![Release](https://img.shields.io/badge/Release-v0.6.2-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SparkNote/releases)
+[![Release](https://img.shields.io/badge/Release-v0.7.0-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SparkNote/releases)
 [![bykyo](https://img.shields.io/badge/bykyo-Brand%20Theme-18181d?style=for-the-badge&labelColor=0d0d0f)](https://buymeacoffee.com/bykyo)
-[![Language](https://img.shields.io/badge/Language-TR%20%7C%20EN%20%7C%20AR%20%7C%20RU%20%7C%20DE-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
+[![Language](https://img.shields.io/badge/Languages-12%20%28TR%20%7C%20EN%20%7C%20SL%20%7C%20ES%20%7C%20ZH%20%7C%20PT%20%7C%20PT--BR%20%7C%20FR%20%7C%20HI%20%7C%20AR%20%7C%20RU%20%7C%20DE%29-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
 [![License](https://img.shields.io/badge/License-Private-18181d?style=for-the-badge&labelColor=0d0d0f)](#lisans-ve-üçüncü-parti-bileşenler)
 
+[![Windows](https://img.shields.io/badge/Windows-x64%20Portable%20%2F%20NSIS-18181d?style=for-the-badge&logo=windows&logoColor=ffdd00&labelColor=0d0d0f)](#kurulum-ve-derleme)
+[![Linux](https://img.shields.io/badge/Linux-AppImage%20%2F%20DEB%20%2F%20tar.gz-18181d?style=for-the-badge&logo=linux&logoColor=ffdd00&labelColor=0d0d0f)](#kurulum-ve-derleme)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20Universal%20APK-18181d?style=for-the-badge&logo=android&logoColor=ffdd00&labelColor=0d0d0f)](https://github.com/conquERROR76/SparkNote/releases/latest)
-[![Kotlin + Compose](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-18181d?style=for-the-badge&logo=kotlin&logoColor=ffdd00&labelColor=0d0d0f)](#mimari)
-[![Encryption](https://img.shields.io/badge/AES--256--GCM-SQLite%20%2B%20Drive-18181d?style=for-the-badge&logo=googledrive&logoColor=ffdd00&labelColor=0d0d0f)](#v062-yenilikleri)
+[![Stack](https://img.shields.io/badge/Kotlin%20Compose%20%2B-Electron%20React%20TS-18181d?style=for-the-badge&logo=kotlin&logoColor=ffdd00&labelColor=0d0d0f)](#mimari)
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Destek%20Ol%20%2F%20Support-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=ffdd00&labelColor=18181d)](https://buymeacoffee.com/bykyo)
 [![Öneri / Geri Bildirim](https://img.shields.io/badge/GitHub-%C3%96neri%20%2F%20Feedback-0d0d0f?style=for-the-badge&logo=github&logoColor=ffdd00&labelColor=18181d)](https://github.com/conquERROR76/SparkNote/issues)
 
-[İndir (Releases)](https://github.com/conquERROR76/SparkNote/releases) · [v0.6.2 Yenilikleri](#v062-yenilikleri) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#mimari) · [Performans](#performans) · [Kurulum ve Derleme](#kurulum-ve-derleme)
+[İndir (Releases)](https://github.com/conquERROR76/SparkNote/releases) · [v0.7.0 Yenilikleri](#v070-yenilikleri) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#mimari) · [Performans](#performans) · [Kurulum ve Derleme](#kurulum-ve-derleme)
 
 </div>
 
 ---
 
-## v0.6.2 Yenilikleri
+## v0.7.0 Yenilikleri
+
+- **Windows & Linux Masaüstü Uygulaması (`desktop/`):** Electron + React + TypeScript + Vite tabanlı tam özellikli **SparkNote Desktop** eklendi. 3 panelli masaüstü arayüz, 9 bykyo/özel tema, zengin metin editörü, 6 kalemli vektör çizim tuvali, ses kaydedici, 8 şablon, AES-256-GCM şifreli yerel depolama ve `.spark` yedekleme/geri yükleme destekler. Windows (`portable` `.exe` & `NSIS` kurulum) ve Linux (`AppImage`, `.deb`, `.tar.gz` — `x64` & `arm64`) paketleme hazır.
+- **Detaylı Ajanda & Planlayıcı (Android + Windows + Linux):** Aylık takvim ızgarası (kategori noktalı), haftalık şerit görünümü ve saatlik Günlük Akış (`06:00–23:00`) zaman bloklama modları eklendi. Etkinlik, Görev, Hatırlatıcı, Alışkanlık ve Son Tarih türleri; 4 öncelik seviyesi, 6 renkli kategori, tekrarlama kuralları (*Günlük / Hafta içi / Haftalık / Aylık*), alt görev listesi, günlük ilerleme çubuğu ve SparkNote notlarıyla doğrudan bağlantı desteği içerir.
+- **12 Dil Desteği (Android + Windows + Linux):** Mevcut 5 dile (*Türkçe, İngilizce, Arapça RTL, Rusça, Almanca*) ek olarak **Slovence (`sl`), İspanyolca (`es`), Çince (`zh`), Portekizce (`pt`), Brezilya Portekizcesi (`pt-BR`), Fransızca (`fr`)** ve **Hintçe (`hi`)** eksiksiz olarak tüm uygulamalara ve dikte dil seçeneklerine eklendi.
+- **v0.6.2 üzerine doğrudan kurulur**, mevcut notlar ve ayarlar korunur.
+
+### v0.6.2 Yenilikleri
 
 - **Kalem uzaklık / kalkış hassasiyeti ayarı:** Tablette kalemi kaldırırken harf uçlarının birbirine değmesini önleyen basınç + uzaklık (`AXIS_DISTANCE`) eşiği, kuyruk kırpma anahtarı ve Ayarlar'da canlı basınç/uzaklık göstergeli test alanı eklendi (not içi kalem paletinden de anında ayarlanabilir).
 - **Gelişmiş çizim kalem paleti:** **6 kalem türü** (*Tükenmez, Dolma kalem, Fosforlu, Kurşun kalem, Kesik çizgi, Neon*), **10 renk** ve **sürekli kalınlık kaydırıcısı (`0.8–18 dp`) + canlı fırça önizlemesi** eklendi.
@@ -78,7 +86,8 @@ v0.0.5 üzerine doğrudan kurulur, notlar korunur.
 | 🎙️ **Ses Stüdyosu & Tekrar** | 48 kHz M4A, WAV, ARW, MP3 (yazılımsal Jump3r) ve FLAC kayıt, kayıt anında zaman damgalı not ekleme, çevrimdışı dikte, hızlandırılmış tekrar (Timelapse) ve MP4 dışa aktarma. |
 | 🧠 **Üretkenlik & Organizasyon** | `[[Not Bağlantıları]]`, `☐` görev kutusu ve basılı tutarak madde işaretleri, ders çalışma kartları, 8 hazır şablon, çevrimdışı özetleyici & yazım denetimi, tek dokunuşla Sistem Alarmı ve Google Takvim etkinliği ekleme. |
 | 🔒 **Güvenlik & Eşitleme** | AES-256-GCM + Android Keystore şifrelemesi, biyometrik uygulama kilidi, ayrı parolalı Gizli Kasa, şifreli dışa/içe yedekleme, QR + Wi-Fi/Bluetooth Radar ile izinli kopya paylaşımı ve Google Drive çift taraflı eşitleme. |
-| 🌐 **Beş Dil & Dokuz Tema** | Türkçe, İngilizce, Arapça, Rusça ve Almanca. Varsayılan bykyo teması `#0D0D0F` zemin ve `#FFDD00` vurgu kullanır. Arayüz telefon ve tablete (bölünmüş ekran) uyar. |
+| 📅 **Detaylı Ajanda & Planlayıcı** | Aylık takvim ızgarası, haftalık şerit ve saatlik Günlük Akış (`06:00–23:00`), etkinlik/görev/alışkanlık/son tarih türleri, 4 öncelik seviyesi, 6 renkli kategori, tekrarlama, alt görevler, günlük ilerleme çubuğu ve not bağlantısı. |
+| 🌐 **12 Dil & Dokuz Tema** | Türkçe, İngilizce, Slovence, İspanyolca, Çince, Portekizce, Brezilya Portekizcesi, Fransızca, Hintçe, Arapça (RTL), Rusça ve Almanca. Varsayılan bykyo teması `#0D0D0F` zemin ve `#FFDD00` vurgu kullanır. Android (telefon + tablet), Windows ve Linux'ta çalışır. |
 
 ---
 
@@ -182,6 +191,7 @@ Düşük bellekli cihazları (2 GB RAM) hedefleyen mimariyle gerçek emülatör 
 
 ## Kurulum ve Derleme
 
+### Android
 **Gereksinimler:** JDK 17, Android SDK 36, Android Studio (veya Gradle CLI). Minimum desteklenen sürüm **Android 8.0 (API 26)**, paket kimliği `com.bykyo.sparknote`.
 
 ```powershell
@@ -191,6 +201,22 @@ Düşük bellekli cihazları (2 GB RAM) hedefleyen mimariyle gerçek emülatör 
 
 - Geliştirme APK: `app/build/outputs/apk/debug/app-debug.apk`
 - Küçültülmüş (R8) APK: `app/build/outputs/apk/benchmark/app-benchmark.apk`
+
+### Windows & Linux Masaüstü (`desktop/`)
+**Gereksinimler:** Node.js 20+, npm 10+.
+
+```powershell
+cd desktop
+npm install
+npm run start           # Masaüstü uygulamasını başlat
+.\build-windows.ps1     # Windows Portable (.exe) ve NSIS kurulum paketi
+```
+
+```bash
+cd desktop
+npm install
+./build-linux.sh        # Linux AppImage, .deb ve .tar.gz paketleri (x64 / arm64)
+```
 
 ---
 

@@ -84,7 +84,14 @@ enum class DictationLanguage(val id: String, val tag: String?) {
     EN("en", "en-US"),
     AR("ar", "ar-SA"),
     RU("ru", "ru-RU"),
-    DE("de", "de-DE");
+    DE("de", "de-DE"),
+    SL("sl", "sl-SI"),
+    ES("es", "es-ES"),
+    ZH("zh", "zh-CN"),
+    PT("pt", "pt-PT"),
+    PT_BR("pt-BR", "pt-BR"),
+    FR("fr", "fr-FR"),
+    HI("hi", "hi-IN");
 
     fun resolveTag(): String = tag ?: entries.firstOrNull { it.id == Lang.code }?.tag ?: "en-US"
 

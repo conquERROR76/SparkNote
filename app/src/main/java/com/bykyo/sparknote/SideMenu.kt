@@ -33,13 +33,22 @@ internal fun BrandButton(modifier: Modifier, open: () -> Unit) {
 }
 
 @Composable
-internal fun Library.SideMenu(drawer: DrawerState, openNearby: () -> Unit) {
+internal fun Library.SideMenu(drawer: DrawerState, openNearby: () -> Unit, openAgenda: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     ModalDrawerSheet(Modifier.widthIn(max = 340.dp), drawerContainerColor = CardBg, drawerContentColor = Paper) {
         Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Brand(Modifier.weight(1f))
                 Action(Icons.Rounded.Close, t("Menüyü kapat", "Close menu")) { scope.launch { drawer.close() } }
+            }
+            Row(
+                Modifier.fillMaxWidth().clip(CircleShape).clickable {
+                    scope.launch { drawer.close(); openAgenda() }
+                }.heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.CalendarMonth, null, tint = Gold)
+                Text(t("Ajanda", "Agenda"), Modifier.padding(start = 12.dp))
             }
             DriveSettings()
             Row(

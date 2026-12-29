@@ -12,7 +12,20 @@ import org.json.JSONObject
  * languages come from assets/i18n/<code>.json, keyed by the English text.
  */
 object Lang {
-    val choices = listOf("tr" to "Türkçe", "en" to "English", "ar" to "العربية", "ru" to "Русский", "de" to "Deutsch")
+    val choices = listOf(
+        "tr" to "Türkçe",
+        "en" to "English",
+        "ar" to "العربية",
+        "ru" to "Русский",
+        "de" to "Deutsch",
+        "sl" to "Slovenščina",
+        "es" to "Español",
+        "zh" to "中文",
+        "pt" to "Português",
+        "pt-BR" to "Português (Brasil)",
+        "fr" to "Français",
+        "hi" to "हिन्दी"
+    )
     private const val PREF = "lang"
 
     var code by mutableStateOf("tr")
@@ -28,7 +41,13 @@ object Lang {
         val initial = saved ?: when {
             prefs.getBoolean("en", false) -> "en"
             prefs.getBoolean("onboarding_done", false) -> "tr"
-            else -> Locale.getDefault().language.takeIf { l -> choices.any { it.first == l } } ?: "en"
+            else -> {
+                val loc = Locale.getDefault()
+                val tag = "${loc.language}-${loc.country}"
+                choices.firstOrNull { it.first.equals(tag, ignoreCase = true) }?.first
+                    ?: choices.firstOrNull { it.first == loc.language }?.first
+                    ?: "en"
+            }
         }
         // Stored right away: the guesses above change once the first run is finished.
         if (saved == null) prefs.edit().putString(PREF, initial).apply()

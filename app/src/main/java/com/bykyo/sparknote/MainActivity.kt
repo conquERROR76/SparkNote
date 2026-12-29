@@ -109,6 +109,7 @@ class MainActivity : PenActivity() {
     pairHandled: () -> Unit = {}
 ) {
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var agendaOpen by rememberSaveable { mutableStateOf(false) }
     var onboardingOpen by rememberSaveable { mutableStateOf(!settings.getBoolean("onboarding_done", false)) }
     var nearbyOpen by rememberSaveable { mutableStateOf(false) }
     var activePairUri by remember { mutableStateOf<String?>(null) }
@@ -219,9 +220,10 @@ class MainActivity : PenActivity() {
     val haptic = LocalHapticFeedback.current
     val notify = notifications()
     BackHandler(drawer.isOpen) { homeScope.launch { drawer.close() } }
-    BackHandler(!drawer.isOpen && (settingsOpen || editor!=null || parent!=0L || query.isNotEmpty() || filter!=0)) {
+    BackHandler(!drawer.isOpen && (settingsOpen || agendaOpen || editor!=null || parent!=0L || query.isNotEmpty() || filter!=0)) {
         when {
             settingsOpen -> settingsOpen=false
+            agendaOpen -> agendaOpen=false
             editor!=null -> close()
             query.isNotEmpty() -> query=""
             sorting -> sorting=false
@@ -231,7 +233,7 @@ class MainActivity : PenActivity() {
     ModalNavigationDrawer(
         drawerState=drawer,
         gesturesEnabled=drawer.isOpen,
-        drawerContent={ SideMenu(drawer) { activePairUri=null;nearbyOpen=true } }
+        drawerContent={ SideMenu(drawer, openNearby = { activePairUri=null;nearbyOpen=true }, openAgenda = { agendaOpen=true }) }
     ) { BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()) {
         val wide=maxWidth>=600.dp
         val compact=maxWidth<400.dp
@@ -239,6 +241,7 @@ class MainActivity : PenActivity() {
         val expanded=tablet && !collapsed
         if(onboardingOpen) OnboardingOverlay { onboardingOpen=false }
         else if(settingsOpen) Settings(back = { settingsOpen=false }, openOnboarding = { settingsOpen=false; onboardingOpen=true })
+        else if(agendaOpen) AgendaScreen(back = { agendaOpen=false }, openLinkedNote = { n -> agendaOpen=false; openNote(n) })
         else Row(Modifier.fillMaxSize()) {
             if(expanded) {
                 Column(Modifier.width(212.dp).fillMaxHeight().background(CardBg).padding(16.dp)) {
@@ -247,6 +250,14 @@ class MainActivity : PenActivity() {
                     labels.forEachIndexed { i,s ->
                         Text(s,Modifier.fillMaxWidth().clip(CircleShape).background(if(filter==i && parent==0L) Lift else Color.Transparent)
                             .clickable { select(i) }.padding(14.dp),color=if(filter==i && parent==0L) Gold else Paper,style=Body.copy(fontSize=14.sp))
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().clip(CircleShape).clickable { agendaOpen = true }.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Rounded.CalendarMonth, null, tint = Gold, modifier = Modifier.size(18.dp))
+                        Text(t("Ajanda", "Agenda"), color = Paper, style = Body.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold))
                     }
                     Spacer(Modifier.height(24.dp))
                     Text(t("KÜTÜPHANE","LIBRARY"),style=Small,color=Meta)
@@ -266,6 +277,13 @@ class MainActivity : PenActivity() {
                         if(tablet) Action(Icons.Rounded.Menu,t("Yan panel","Sidebar")) {collapsed=!collapsed}
                         if(!expanded) BrandButton(Modifier.weight(1f),::openDrawer) else Text(t("Notlar","Notes"),Modifier.weight(1f),style=Heading,maxLines=1,overflow=TextOverflow.Ellipsis)
                         MissingPermissions()
+                        val todayAgendaCount = remember(agenda) {
+                            val d = java.time.LocalDate.now()
+                            agenda.count { it.occursOn(d) && !it.isCompletedOn(d) }
+                        }
+                        BadgedBox(badge={ if(todayAgendaCount > 0) Badge(containerColor=Gold,contentColor=OnGold) { Text(todayAgendaCount.toString(), style = Small.copy(fontSize = 11.sp, lineHeight = 14.sp)) } }) {
+                            Action(Icons.Rounded.CalendarMonth, t("Ajanda", "Agenda"), Gold) { agendaOpen = true }
+                        }
                         BadgedBox(badge={ if(inbox.isNotEmpty()) Badge(containerColor=Gold,contentColor=OnGold) { Text(inbox.size.toString(), style = Small.copy(fontSize = 11.sp, lineHeight = 14.sp)) } }) {
                             Action(Icons.Rounded.Inbox,labels[1]) { select(1) }
                         }
