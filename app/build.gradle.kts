@@ -1,7 +1,18 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application") version "9.5.3"
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.10"
 }
+
+// Upload key for Google Play, read from the git-ignored local.properties.
+// Play App Signing re-signs the APKs that users receive.
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val playStoreFile = localProps.getProperty("SPARKNOTE_PLAY_STORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+
 android {
     namespace = "com.bykyo.sparknote"
     compileSdk = 36
@@ -13,8 +24,36 @@ android {
         versionCode = 10
         versionName = "0.7.0"
     }
+    signingConfigs {
+        if (playStoreFile != null) create("playUpload") {
+            storeFile = playStoreFile
+            storePassword = localProps.getProperty("SPARKNOTE_PLAY_STORE_PASSWORD")
+            keyAlias = localProps.getProperty("SPARKNOTE_PLAY_KEY_ALIAS")
+            keyPassword = localProps.getProperty("SPARKNOTE_PLAY_KEY_PASSWORD")
+        }
+    }
+    // github: APK published on GitHub Releases (benchmark build type, unchanged signature).
+    // playStore: signed AAB for Google Play (bundlePlayStoreRelease).
+    // The key is set on the flavor so that the benchmark build type keeps its own signature.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            isDefault = true
+        }
+        create("playStore") {
+            dimension = "distribution"
+            signingConfig = signingConfigs.findByName("playUpload")
+        }
+    }
     buildTypes {
         getByName("debug") { applicationIdSuffix = ".dev" }
+        getByName("release") {
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "benchmark.pro")
+        }
         create("benchmark") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")

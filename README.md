@@ -196,11 +196,11 @@ Düşük bellekli cihazları (2 GB RAM) hedefleyen mimariyle gerçek emülatör 
 
 ```powershell
 # Hata ayıklama APK'sı, birim testleri ve R8 ile küçültülmüş test APK'sı
-.\gradlew.bat assembleDebug testDebugUnitTest assembleBenchmark
+.\gradlew.bat assembleGithubDebug testGithubDebugUnitTest assembleGithubBenchmark
 ```
 
-- Geliştirme APK: `app/build/outputs/apk/debug/app-debug.apk`
-- Küçültülmüş (R8) APK: `app/build/outputs/apk/benchmark/app-benchmark.apk`
+- Geliştirme APK: `app/build/outputs/apk/github/debug/app-github-debug.apk`
+- Küçültülmüş (R8) APK: `app/build/outputs/apk/github/benchmark/app-github-benchmark.apk`
 
 ### Windows & Linux Masaüstü (`desktop/`)
 **Gereksinimler:** Node.js 20+, npm 10+.
